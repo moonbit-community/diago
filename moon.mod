@@ -1,18 +1,18 @@
 name = "moonbit-community/diago"
 
-version = "0.4.4"
+version = "0.4.5"
 
 import {
-  "moonbitlang/x@0.5.7",
+  "moonbitlang/x@0.5.9",
   "Milky2018/xml@0.6.1",
-  "moonbit-community/cmark@0.4.14",
+  "moonbit-community/cmark@0.4.17",
   "Milky2018/moon_yazi@0.1.4",
-  "gmlewis/flate@0.36.17",
-  "gmlewis/io@0.23.20",
-  "gmlewis/zlib@0.21.17",
-  "moonbit-community/elk@0.4.2",
+  "gmlewis/flate@0.36.20",
+  "gmlewis/io@0.23.22",
+  "gmlewis/zlib@0.21.20",
+  "moonbit-community/elk@0.4.4",
   "moonbit-community/moon_dagre@0.3.2",
-  "moonbitlang/async@0.22.7",
+  "moonbitlang/async@0.22.10",
 }
 
 readme = "README.mbt.md"

@@ -5,14 +5,5 @@ import {
   "moonbitlang/core/encoding/utf8",
 }
 
-options(
-  description: "",
-  keywords: [ ],
-  license: "Apache-2.0",
-  name: "text_metrics",
-  readme: "README.md",
-  repository: "",
-)
-
 import {
 } for "test"

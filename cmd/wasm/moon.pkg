@@ -11,21 +11,10 @@ import {
 
 supported_targets = "wasm"
 
+pkgtype(kind: "foreign_library")
+
 options(
   link: {
-    "wasm": {
-      "exports": [
-        "abi_version:abi_version",
-        "transfer_ptr:transfer_ptr",
-        "transfer_capacity:transfer_capacity",
-        "render:render",
-        "highlight:highlight",
-        "result_len:result_len",
-        "result_error_kind:result_error_kind",
-        "result_required_len:result_required_len",
-      ],
-      "export-memory-name": "memory",
-      "heap-start-address": 16777216,
-    },
+    "wasm": { "export-memory-name": "memory", "heap-start-address": 16777216 },
   },
 )

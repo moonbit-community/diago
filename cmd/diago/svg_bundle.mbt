@@ -103,7 +103,7 @@ fn collect_remote_image_sources(svg : String) -> Array[String] {
           decode_xml_attr_entities(value).trim().to_owned(),
         )
         if is_http_source(source) && !seen.contains(source) {
-          seen.add(source)
+          seen.insert(source)
           sources.push(source)
         }
       }
@@ -547,7 +547,7 @@ async fn read_remote_image_body(
         "fetched image '\{url}' exceeds max size \{max_bundle_image_size} bytes",
       )
     }
-    buffer.write_bytes(chunk)
+    buffer.write_bytesview(chunk)
   }
   Ok(buffer.to_bytes())
 }

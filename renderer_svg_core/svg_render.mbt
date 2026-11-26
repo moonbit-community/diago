@@ -1577,7 +1577,7 @@ const ARROWHEAD_PADDING : Double = 2.0
 const MIN_ARROWHEAD_STROKE_WIDTH : Double = 2.0
 
 ///|
-const DIAGO_VERSION : String = "0.4.4"
+const DIAGO_VERSION : String = "0.4.5"
 
 ///|
 const MULTIPLE_OFFSET : Double = 10.0
@@ -3230,12 +3230,12 @@ fn add_fill_patterns(
   // Collect unique patterns used
   let patterns_used : @hashset.HashSet[String] = HashSet([])
   match style_fill_pattern_key(graph.root.style.fill_pattern) {
-    Some(pattern) => patterns_used.add(pattern)
+    Some(pattern) => patterns_used.insert(pattern)
     None => ()
   }
   for obj in graph.shapes {
     match effective_object_fill_pattern(obj, theme) {
-      Some(pattern) => patterns_used.add(pattern)
+      Some(pattern) => patterns_used.insert(pattern)
       None => ()
     }
   }
@@ -3398,7 +3398,7 @@ fn add_gradients(assets : SvgEmitAssets, graph : Diagram) -> Unit {
       if !seen.contains(trimmed) {
         match d2_gradient_definition(trimmed) {
           Some(definition) => {
-            seen.add(trimmed)
+            seen.insert(trimmed)
             assets.add_body_prefix_def(definition)
           }
           None => ()
@@ -3493,7 +3493,7 @@ fn compute_graph_bounds(
   for parent in graph.shapes {
     if parent.shape_type == Class || parent.shape_type == SqlTable {
       for child_id in parent.child_ids {
-        inline_child_ids.add(child_id)
+        inline_child_ids.insert(child_id)
       }
     }
   }

@@ -13,7 +13,6 @@ import {
   "moonbit-community/diago/formatter",
   "moonbitlang/x/codec/base64",
   "moonbitlang/async/fs",
-  "moonbitlang/x/sys",
   "moonbitlang/x/path",
   "moonbitlang/core/argparse",
   "moonbitlang/core/buffer",

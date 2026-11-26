@@ -127,7 +127,7 @@ async fn main {
     Ok(req) => req
     Err(err) => {
       println(err)
-      @sys.exit(1)
+      @env.exit(1)
       return
     }
   }
@@ -135,7 +135,7 @@ async fn main {
     Ok(_) => ()
     Err(err) => {
       println("Error: \{err}")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }

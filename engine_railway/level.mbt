@@ -21,14 +21,14 @@ fn dag_edge_index_sets(
     capacity=plan.self_loop_edge_indices.length() * 2 + 1,
   )
   for ei in plan.self_loop_edge_indices {
-    self_loop.add(ei)
+    self_loop.insert(ei)
   }
   let reversed : @hashset.HashSet[Int32] = HashSet(
     [],
     capacity=plan.reverse_edge_indices.length() * 2 + 1,
   )
   for ei in plan.reverse_edge_indices {
-    reversed.add(ei)
+    reversed.insert(ei)
   }
   (self_loop, reversed)
 }
