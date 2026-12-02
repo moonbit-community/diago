@@ -6,7 +6,6 @@ import {
   "moonbitlang/x@0.5.9",
   "Milky2018/xml@0.6.1",
   "moonbit-community/cmark@0.4.17",
-  "Milky2018/moon_yazi@0.1.4",
   "moonbit-community/elk@0.4.4",
   "moonbit-community/moon_dagre@0.3.2",
   "moonbitlang/async@0.22.10",

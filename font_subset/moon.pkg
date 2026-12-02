@@ -1,7 +1,11 @@
 import {
-  "Milky2018/moon_yazi",
+  "moonbitlang/core/compress/zlib",
   "moonbitlang/core/encoding/utf8",
 }
 
 import {
 } for "wbtest"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/compress/zlib" ],
+)
