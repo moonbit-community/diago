@@ -32,6 +32,17 @@ pub fn render_legend_svg(
   config : SvgConfig,
   theme : @themes.Theme,
 ) -> Unit raise @render_api.RenderError {
+  render_legend(SvgOutput::new(svg), layout, diagram_hash, config, theme)
+}
+
+///|
+fn render_legend(
+  svg : SvgOutput,
+  layout : LegendLayout,
+  diagram_hash : String,
+  config : SvgConfig,
+  theme : @themes.Theme,
+) -> Unit raise @render_api.RenderError {
   svg.add(
     @xml_emit.Element::new("rect")
     .attr("x", d2_fixed6(layout.x))
@@ -59,7 +70,8 @@ pub fn render_legend_svg(
     .build(),
   )
   match layout.title {
-    Some(title) =>
+    Some(title) => {
+      svg.classes.insert("text-bold")
       svg.add(
         @xml_emit.Element::new("text")
         .attr("class", "text-bold")
@@ -69,6 +81,7 @@ pub fn render_legend_svg(
         .text(title.text)
         .build(),
       )
+    }
     None => ()
   }
   for entry in layout.entries {
@@ -120,7 +133,7 @@ pub fn render_legend_svg(
 
 ///|
 fn render_shape_entry(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   id : String,
   icon_box : @graph.Box,
   shape : @graph.ShapeType,
@@ -170,6 +183,7 @@ fn render_shape_entry(
     pass=Foreground,
   )
   svg.add("</g>")
+  svg.classes.insert("text")
   svg.add(
     @xml_emit.Element::new("text")
     .attr("class", "text")
@@ -183,7 +197,7 @@ fn render_shape_entry(
 
 ///|
 fn render_connection_entry(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   src_id : String,
   dst_id : String,
   index : Int32,
@@ -230,6 +244,7 @@ fn render_connection_entry(
     false,
   )
   svg.add("</g>")
+  svg.classes.insert("text")
   svg.add(
     @xml_emit.Element::new("text")
     .attr("class", "text")
@@ -243,7 +258,7 @@ fn render_connection_entry(
 
 ///|
 fn render_custom_entry(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   icon_x : Double,
   icon_y : Double,
   icon_size : Double,

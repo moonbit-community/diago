@@ -412,7 +412,7 @@ fn sketch_overlay_ellipse_element(
 
 ///|
 fn add_sketch_path_nodes(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   nodes : Array[Map[String, String]],
   translate_x : Double,
   translate_y : Double,
@@ -463,35 +463,6 @@ fn sketch_local_box(box : Box) -> Box {
 }
 
 ///|
-fn sketch_extract_path_attr(element : String) -> String? {
-  let needle = " d=\""
-  let start = match code_find_substring_from(element, needle, 0) {
-    Some(v) => v
-    None => return None
-  }
-  let value_start = start + needle.length()
-  let value_end = match code_find_substring_from(element, "\"", value_start) {
-    Some(v) => v
-    None => return None
-  }
-  Some(code_slice(element, value_start, value_end))
-}
-
-///|
-fn sketch_extract_paths(svg : @svg.Svg) -> Array[String] {
-  let out : Array[String] = []
-  for element in svg.elements() {
-    if element.contains("<path") {
-      match sketch_extract_path_attr(element) {
-        Some(d) => out.push(d)
-        None => ()
-      }
-    }
-  }
-  out
-}
-
-///|
 fn sketch_rounded_rect_path(box : Box, radius : Double) -> String {
   let rx = if radius * 2.0 > box.width { box.width / 2.0 } else { radius }
   let ry = if radius * 2.0 > box.height { box.height / 2.0 } else { radius }
@@ -515,7 +486,8 @@ fn sketch_path_shape_data(
   box : Box,
   theme : @themes.Theme,
 ) -> Array[String] {
-  let svg = @svg.Svg::new(box.width, box.height)
+  let paths : Array[String] = []
+  let svg = SvgOutput::new(@svg.Svg::new(box.width, box.height), paths~)
   let local_box = sketch_local_box(box)
   match shape_name {
     "cylinder" =>
@@ -677,12 +649,12 @@ fn sketch_path_shape_data(
       )
     _ => ()
   }
-  sketch_extract_paths(svg)
+  paths
 }
 
 ///|
 fn render_sketch_box_shape(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   session : SketchSession,
   shape_name : String,
   diagram_hash : String,
@@ -879,7 +851,7 @@ fn sketch_angle_string(angle : Double) -> String {
 
 ///|
 fn render_sketch_arrowhead(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   session : SketchSession,
   arrowhead : ArrowheadType,
   anchor : Point,
@@ -925,7 +897,7 @@ fn render_sketch_arrowhead(
 
 ///|
 fn render_sketch_edge(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   session : SketchSession,
   edge : Connection,
   shapes : Array[Shape],
@@ -962,8 +934,8 @@ fn render_sketch_edge(
   if style_bool(edge.style.animated, false) {
     svg.add(
       d2_connection_path_element(
-        path_data, stroke, stroke_signature, stroke_width, stroke_dash, "", "", edge_label_mask_url,
-        true, theme, false,
+        svg, path_data, stroke, stroke_signature, stroke_width, stroke_dash, "",
+        "", edge_label_mask_url, true, theme, false,
       ),
     )
   } else {
@@ -975,6 +947,7 @@ fn render_sketch_edge(
       }
       svg.add(
         d2_connection_path_element(
+          svg,
           d,
           stroke,
           stroke_signature,

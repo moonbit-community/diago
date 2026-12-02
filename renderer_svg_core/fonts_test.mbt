@@ -12,7 +12,8 @@ fn diagram_from_source(source : String) -> @diagram.Diagram raise {
 
 ///|
 test "URL fonts are resolved on demand without bundled assets" {
-  let diagram = diagram_from_source("a: { style.bold: false }")
+  let label = "animated-connection animated-shape text-link text-underline appendix-icon"
+  let diagram = diagram_from_source("a: \"\{label}\" { style.bold: false }")
   let requested : Array[@fonts.Face] = []
   let svg = @renderer_svg_core.render(
     diagram,
@@ -29,6 +30,14 @@ test "URL fonts are resolved on demand without bundled assets" {
   assert_true(requested[0] == SansRegular)
   assert_true(svg.contains("url(\"https://example.test/fonts/regular.woff2\")"))
   assert_false(svg.contains("data:application/font-woff"))
+  assert_true(svg.contains(label))
+  for
+    rule in [
+      "@keyframes dashdraw", "@keyframes shapeappear", ".text-link {", ".text-underline {",
+      ".appendix-icon {",
+    ] {
+    assert_false(svg.contains(rule), msg=rule)
+  }
 }
 
 ///|
@@ -42,7 +51,7 @@ test "injected TTF sources preserve every bundled font role" {
     #|mono_italic: { style.font: mono; style.bold: false; style.italic: true }
     #|markdown: |md
     #|  # Heading
-    #|  Text **bold** *italic* `code`
+    #|  Text **bold** <dfn>italic</dfn> `code`
     #||
     #|code: |js
     #|  // comment
@@ -55,6 +64,7 @@ test "injected TTF sources preserve every bundled font role" {
     seen[face] = true
     @builtin_fonts.resolve(face)
   })
+  assert_true(external.contains("<strong>bold</strong> <dfn>italic</dfn>"))
   assert_eq(external, @bundled_svg.render(diagram, config))
   for
     face in [

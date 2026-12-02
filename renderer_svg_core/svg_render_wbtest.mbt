@@ -380,6 +380,7 @@ test "positioned tooltips render without fallback appendix icon title" {
   }
   guard shape.box is Some(box) else { fail("expected shape box") }
   let rendered = render_object_appendix_icons(
+    SvgOutput::new(@svg.Svg::new(0.0, 0.0)),
     "hash",
     shape,
     box,
@@ -404,6 +405,7 @@ test "person appendix icon is traced to the shape border" {
   }
   guard shape.box is Some(box) else { fail("expected shape box") }
   let rendered = render_object_appendix_icons(
+    SvgOutput::new(@svg.Svg::new(0.0, 0.0)),
     "hash",
     shape,
     box,

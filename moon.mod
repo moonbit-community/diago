@@ -4,7 +4,6 @@ version = "0.4.5"
 
 import {
   "moonbitlang/x@0.5.9",
-  "Milky2018/xml@0.6.1",
   "moonbit-community/cmark@0.4.17",
   "moonbit-community/elk@0.4.4",
   "moonbit-community/moon_dagre@0.3.2",
