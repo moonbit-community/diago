@@ -29,26 +29,15 @@ let d2_base_stylesheet : String =
   #|
 
 ///|
-#derive(Eq, Hash)
-priv enum SvgFeature {
-  Font(@fonts.Face)
-  TextUnderline
-  TextLink
-  AnimatedConnection
-  AnimatedShape
-  AppendixIcon
-}
-
-///|
 priv struct SvgOutput {
   document : @svg.Svg
-  features : @hashset.HashSet[SvgFeature]
+  classes : @hashset.HashSet[String]
   paths : Array[String]?
 }
 
 ///|
 fn SvgOutput::new(document : @svg.Svg, paths? : Array[String]) -> SvgOutput {
-  { document, features: HashSet([]), paths, }
+  { document, classes: HashSet([]), paths, }
 }
 
 ///|
@@ -57,45 +46,18 @@ fn SvgOutput::add(self : SvgOutput, fragment : String) -> Unit {
 }
 
 ///|
-fn SvgOutput::open_group(self : SvgOutput, transform : String) -> Unit {
-  self.document.open_group(transform)
-}
-
-///|
-fn SvgOutput::close_group(self : SvgOutput) -> Unit {
-  self.document.close_group()
-}
-
-///|
-fn SvgOutput::record_text_classes(self : SvgOutput, classes : String) -> Unit {
-  for cls in classes.split(" ") {
-    match cls {
-      "text" => self.features.insert(Font(SansRegular))
-      "text-bold" => self.features.insert(Font(SansBold))
-      "text-italic" => self.features.insert(Font(SansItalic))
-      "text-mono" => self.features.insert(Font(MonoRegular))
-      "text-mono-bold" => {
-        self.features.insert(Font(MonoRegular))
-        self.features.insert(Font(MonoBold))
-      }
-      "text-mono-italic" => {
-        self.features.insert(Font(MonoRegular))
-        self.features.insert(Font(MonoItalic))
-      }
-      _ => self.record_style_class(cls)
-    }
+fn SvgOutput::add_path(self : SvgOutput, path : (String, String)) -> Unit {
+  let (data, fragment) = path
+  match self.paths {
+    Some(paths) => paths.push(data)
+    None => self.add(fragment)
   }
 }
 
 ///|
-fn SvgOutput::record_style_class(self : SvgOutput, cls : StringView) -> Unit {
-  match cls {
-    "text-underline" => self.features.insert(TextUnderline)
-    "text-link" => self.features.insert(TextLink)
-    "animated-connection" => self.features.insert(AnimatedConnection)
-    "animated-shape" => self.features.insert(AnimatedShape)
-    "appendix-icon" => self.features.insert(AppendixIcon)
-    _ => ()
+fn SvgOutput::record_classes(self : SvgOutput, classes : String) -> Unit {
+  for cls in classes.split(" ") {
+    self.classes.insert(cls.to_owned())
   }
 }
 
@@ -134,33 +96,8 @@ fn SvgEmitAssets::new(
 }
 
 ///|
-fn SvgEmitAssets::mask_id(self : SvgEmitAssets) -> String {
-  self.diagram_hash
-}
-
-///|
-fn SvgEmitAssets::add_style(self : SvgEmitAssets, css : String) -> Unit {
-  self.style_blocks.push(
-    @xml_emit.Element::new("style").attr("type", "text/css").cdata(css).build(),
-  )
-}
-
-///|
-fn SvgEmitAssets::add_def(self : SvgEmitAssets, def : String) -> Unit {
-  self.defs.push(def)
-}
-
-///|
-fn SvgEmitAssets::add_body_prefix_def(
-  self : SvgEmitAssets,
-  def : String,
-) -> Unit {
-  self.body_prefix_defs.push(def)
-}
-
-///|
-fn SvgEmitAssets::add_tail(self : SvgEmitAssets, element : String) -> Unit {
-  self.tail_elements.push(element)
+fn cdata_style(css : String) -> String {
+  @xml_emit.Element::new("style").attr("type", "text/css").cdata(css).build()
 }
 
 ///|
@@ -411,82 +348,73 @@ fn d2_unique_chars(text : String) -> String {
 }
 
 ///|
+let d2_optional_styles : Array[(String, String)] = [
+  ("text-underline", "\n.text-underline {\n\ttext-decoration: underline;\n}"),
+  (
+    "text-link", "\n.text-link {\n\tfill: blue;\n}\n\n.text-link:visited {\n\tfill: purple;\n}",
+  ),
+  (
+    "animated-connection", "\n@keyframes dashdraw {\n\tfrom {\n\t\tstroke-dashoffset: 0;\n\t}\n}\n",
+  ),
+  (
+    "animated-shape", "\n@keyframes shapeappear {\n    0%, 100% { transform: translateY(0); filter: drop-shadow(0px 0px 0px rgba(0,0,0,0)); }\n    50% { transform: translateY(-4px); filter: drop-shadow(0px 12.6px 25.2px rgba(50,50,93,0.25)) drop-shadow(0px 7.56px 15.12px rgba(0,0,0,0.1)); }\n}\n.animated-shape {\n\tanimation: shapeappear 1s linear infinite;\n}\n",
+  ),
+  (
+    "appendix-icon", "\n.appendix-icon {\n\tfilter: drop-shadow(0px 0px 32px rgba(31, 36, 58, 0.1));\n}",
+  ),
+]
+
+///|
 fn d2_embed_fonts_styles(
   diagram_hash : String,
-  features : @hashset.HashSet[SvgFeature],
+  classes : @hashset.HashSet[String],
   corpus : String,
   fonts : @fonts.Resolver,
 ) -> String raise @render_api.RenderError {
   let out = StringBuilder()
-  if features.contains(Font(SansRegular)) {
-    let regular_data = resolve_font_data_url(fonts, SansRegular, corpus)
+  fn write_font(
+    face : @fonts.Face,
+    suffix : String,
+    selector : String,
+  ) raise @render_api.RenderError {
+    let family = "\{diagram_hash}-font-\{suffix}"
+    let url = resolve_font_data_url(fonts, face, corpus)
+    if selector != "" {
+      out.write_string(
+        "\n.\{diagram_hash} .\{selector} {\n\tfont-family: \"\{family}\";\n}",
+      )
+    }
     out.write_string(
-      "\n.\{diagram_hash} .text {\n\tfont-family: \"\{diagram_hash}-font-regular\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-regular;\n\tsrc: url(\"\{regular_data}\");\n}",
+      "\n@font-face {\n\tfont-family: \{family};\n\tsrc: url(\"\{url}\");\n}",
     )
   }
-  if features.contains(Font(SansSemibold)) {
-    let semibold_data = resolve_font_data_url(fonts, SansSemibold, corpus)
-    out.write_string(
-      "\n@font-face {\n\tfont-family: \{diagram_hash}-font-semibold;\n\tsrc: url(\"\{semibold_data}\");\n}",
-    )
+  if classes.contains("text") || classes.contains("md") {
+    write_font(SansRegular, "regular", "text")
   }
-  if features.contains(TextUnderline) {
-    out.write_string("\n.text-underline {\n\ttext-decoration: underline;\n}")
+  if classes.contains("md") {
+    write_font(SansSemibold, "semibold", "")
   }
-  if features.contains(TextLink) {
-    out.write_string(
-      "\n.text-link {\n\tfill: blue;\n}\n\n.text-link:visited {\n\tfill: purple;\n}",
-    )
+  for (class_name, css) in d2_optional_styles {
+    if classes.contains(class_name) {
+      out.write_string(css)
+    }
   }
-  if features.contains(AnimatedConnection) {
-    out.write_string(
-      "\n@keyframes dashdraw {\n\tfrom {\n\t\tstroke-dashoffset: 0;\n\t}\n}\n",
-    )
+  let other_fonts : Array[(@fonts.Face, String, String)] = [
+    (SansBold, "bold", "text-bold"),
+    (SansItalic, "italic", "text-italic"),
+    (MonoRegular, "mono", "text-mono"),
+    (MonoBold, "mono-bold", "text-mono-bold"),
+    (MonoItalic, "mono-italic", "text-mono-italic"),
+  ]
+  // Preserve the regular monospace fallback when a bold or italic face is used.
+  let mono_variant = classes.contains("text-mono-bold") ||
+    classes.contains("text-mono-italic")
+  for (face, suffix, class_name) in other_fonts {
+    if classes.contains(class_name) || (face == MonoRegular && mono_variant) {
+      write_font(face, suffix, class_name)
+    }
   }
-  if features.contains(AnimatedShape) {
-    out.write_string(
-      "\n@keyframes shapeappear {\n    0%, 100% { transform: translateY(0); filter: drop-shadow(0px 0px 0px rgba(0,0,0,0)); }\n    50% { transform: translateY(-4px); filter: drop-shadow(0px 12.6px 25.2px rgba(50,50,93,0.25)) drop-shadow(0px 7.56px 15.12px rgba(0,0,0,0.1)); }\n}\n.animated-shape {\n\tanimation: shapeappear 1s linear infinite;\n}\n",
-    )
-  }
-  if features.contains(AppendixIcon) {
-    out.write_string(
-      "\n.appendix-icon {\n\tfilter: drop-shadow(0px 0px 32px rgba(31, 36, 58, 0.1));\n}",
-    )
-  }
-  if features.contains(Font(SansBold)) {
-    let bold_data = resolve_font_data_url(fonts, SansBold, corpus)
-    out.write_string(
-      "\n.\{diagram_hash} .text-bold {\n\tfont-family: \"\{diagram_hash}-font-bold\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-bold;\n\tsrc: url(\"\{bold_data}\");\n}",
-    )
-  }
-  if features.contains(Font(SansItalic)) {
-    let italic_data = resolve_font_data_url(fonts, SansItalic, corpus)
-    out.write_string(
-      "\n.\{diagram_hash} .text-italic {\n\tfont-family: \"\{diagram_hash}-font-italic\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-italic;\n\tsrc: url(\"\{italic_data}\");\n}",
-    )
-  }
-  if features.contains(Font(MonoRegular)) {
-    let mono_regular_data = resolve_font_data_url(fonts, MonoRegular, corpus)
-    out.write_string(
-      "\n.\{diagram_hash} .text-mono {\n\tfont-family: \"\{diagram_hash}-font-mono\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono;\n\tsrc: url(\"\{mono_regular_data}\");\n}",
-    )
-  }
-  if features.contains(Font(MonoBold)) {
-    let mono_bold_data = resolve_font_data_url(fonts, MonoBold, corpus)
-    out.write_string(
-      "\n.\{diagram_hash} .text-mono-bold {\n\tfont-family: \"\{diagram_hash}-font-mono-bold\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono-bold;\n\tsrc: url(\"\{mono_bold_data}\");\n}",
-    )
-  }
-  if features.contains(Font(MonoItalic)) {
-    let mono_italic_data = resolve_font_data_url(fonts, MonoItalic, corpus)
-    out.write_string(
-      "\n.\{diagram_hash} .text-mono-italic {\n\tfont-family: \"\{diagram_hash}-font-mono-italic\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono-italic;\n\tsrc: url(\"\{mono_italic_data}\");\n}",
-    )
-  }
-  @xml_emit.Element::new("style")
-  .attr("type", "text/css")
-  .cdata(out.to_string())
-  .build()
+  cdata_style(out.to_string())
 }
 
 ///|
@@ -1850,20 +1778,6 @@ fn d2_alignment(config : SvgConfig) -> String {
 }
 
 ///|
-fn emit_defs_block(defs : Array[String]) -> String {
-  if defs.is_empty() {
-    return ""
-  }
-  let sb = StringBuilder()
-  sb.write_string("<defs>")
-  for def in defs {
-    sb.write_string(def)
-  }
-  sb.write_string("</defs>")
-  sb.to_string()
-}
-
-///|
 fn d2_render_text_spans(text : String, x : Double, height : Double) -> String {
   if !text.contains("\n") {
     return @svg.escape_xml(text)
@@ -1903,7 +1817,7 @@ fn d2_text_element(
   text_anchor~ : String = "middle",
   fill_class_token~ : String? = None,
 ) -> String {
-  svg.record_text_classes(font_class)
+  svg.record_classes(font_class)
   let classes : Array[String] = [font_class]
   match fill_class_token {
     Some(token) => if token != "" { classes.push("fill-\{token}") }
@@ -1947,7 +1861,9 @@ fn d2_group_open(
   sb.write_string("<g")
   if class_name != "" {
     for cls in class_name.split(" ") {
-      svg.record_style_class(cls)
+      if d2_optional_styles.any(style => cls == style.0) {
+        svg.classes.insert(cls.to_owned())
+      }
     }
     sb.write_string(" class=\"\{@svg.escape_xml(class_name)}\"")
   }
@@ -2014,7 +1930,7 @@ fn d2_connection_path_element(
 ) -> String {
   let classes : Array[String] = ["connection"]
   if animated {
-    svg.features.insert(AnimatedConnection)
+    svg.classes.insert("animated-connection")
     classes.push("animated-connection")
   }
   let stroke_class_token = match theme_token(stroke_signature) {
@@ -2299,37 +2215,12 @@ fn emit_svg_document(
   assets : SvgEmitAssets,
   fonts : @fonts.Resolver,
 ) -> String raise @render_api.RenderError {
-  let outer_width = d2_ceil_to_int(svg.document.width())
-  let outer_height = d2_ceil_to_int(svg.document.height())
-  let inner_width = outer_width
-  let inner_height = outer_height
-  let outer_viewbox = "0 0 \{outer_width} \{outer_height}"
-  let inner_viewbox = "\{svg.document.viewbox_x().to_int()} \{svg.document.viewbox_y().to_int()} \{inner_width} \{inner_height}"
-  let body_elements = svg.document.elements()
-  let corpus = graph.get_corpus()
-  let upper_blocks : Array[String] = []
-  upper_blocks.push(
-    d2_embed_fonts_styles(assets.diagram_hash, svg.features, corpus, fonts),
-  )
-  upper_blocks.push(
-    @xml_emit.Element::new("style")
-    .attr("type", "text/css")
-    .cdata(
-      d2_theme_stylesheet(
-        assets.diagram_hash,
-        assets.light_theme,
-        assets.dark_theme,
-        assets.has_sketch_styles,
-      ),
-    )
-    .build(),
-  )
-  if assets.has_markdown_shape {
-    upper_blocks.push(d2_markdown_styles(assets.diagram_hash))
-  }
-  for style in assets.style_blocks {
-    upper_blocks.push(style)
-  }
+  let document = svg.document
+  let width = d2_ceil_to_int(document.width())
+  let height = d2_ceil_to_int(document.height())
+  let outer_viewbox = "0 0 \{width} \{height}"
+  let inner_viewbox = "\{document.viewbox_x().to_int()} \{document.viewbox_y().to_int()} \{width} \{height}"
+  let body = document.elements()
   let outer = @xml_emit.Element::new("svg")
     .attr("xmlns", "http://www.w3.org/2000/svg")
     .attr("xmlns:xlink", "http://www.w3.org/1999/xlink")
@@ -2343,52 +2234,61 @@ fn emit_svg_document(
     )
     .attr("preserveAspectRatio", "\{d2_alignment(config)} meet")
     .attr("viewBox", outer_viewbox)
-    .attr_num_if("width", svg.document.width(), config.scale is Some(_))
-    .attr_num_if("height", svg.document.height(), config.scale is Some(_))
+    .attr_num_if("width", document.width(), config.scale is Some(_))
+    .attr_num_if("height", document.height(), config.scale is Some(_))
   let inner = @xml_emit.Element::new("svg")
     .attr("class", "\{assets.diagram_hash} d2-svg")
-    .attr_int("width", inner_width)
-    .attr_int("height", inner_height)
+    .attr_int("width", width)
+    .attr_int("height", height)
     .attr("viewBox", inner_viewbox)
   let sb = StringBuilder()
-  if svg.document.include_xml_declaration() {
+  if document.include_xml_declaration() {
     sb.write_string("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
   }
   sb.write_string(outer.open_tag())
   sb.write_string(inner.open_tag())
-  for element in body_elements[:background_count] {
+  for element in body[:background_count] {
     sb.write_string(element)
   }
-  for block in upper_blocks {
-    sb.write_string(block)
+  sb.write_string(
+    d2_embed_fonts_styles(
+      assets.diagram_hash,
+      svg.classes,
+      graph.get_corpus(),
+      fonts,
+    ),
+  )
+  sb.write_string(
+    cdata_style(
+      d2_theme_stylesheet(
+        assets.diagram_hash,
+        assets.light_theme,
+        assets.dark_theme,
+        assets.has_sketch_styles,
+      ),
+    ),
+  )
+  if assets.has_markdown_shape {
+    sb.write_string(d2_markdown_styles(assets.diagram_hash))
   }
-  let combined_defs : Array[String] = []
-  for def in assets.defs {
-    combined_defs.push(def)
+  for style in assets.style_blocks {
+    sb.write_string(cdata_style(style))
   }
-  for def in svg.document.defs() {
-    combined_defs.push(def)
-  }
-  let defs_block = emit_defs_block(combined_defs)
-  if defs_block != "" {
-    sb.write_string(defs_block)
+  if !assets.defs.is_empty() {
+    sb.write_string("<defs>")
+    for def in assets.defs {
+      sb.write_string(def)
+    }
+    sb.write_string("</defs>")
   }
   for def in assets.body_prefix_defs {
-    sb.write_string(emit_defs_block([def]))
+    sb.write_string("<defs>\{def}</defs>")
   }
-  for element in body_elements[background_count:] {
+  for element in body[background_count:] {
     sb.write_string(element)
   }
   for tail in assets.tail_elements {
     sb.write_string(tail)
-  }
-  for script in svg.document.scripts() {
-    sb.write_string(
-      @xml_emit.Element::new("script")
-      .attr("type", "text/javascript")
-      .cdata(script)
-      .build(),
-    )
   }
   sb.write_string(inner.close_tag())
   sb.write_string(outer.close_tag())

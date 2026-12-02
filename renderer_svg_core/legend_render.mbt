@@ -71,7 +71,7 @@ fn render_legend(
   )
   match layout.title {
     Some(title) => {
-      svg.features.insert(Font(SansBold))
+      svg.classes.insert("text-bold")
       svg.add(
         @xml_emit.Element::new("text")
         .attr("class", "text-bold")
@@ -183,7 +183,7 @@ fn render_shape_entry(
     pass=Foreground,
   )
   svg.add("</g>")
-  svg.features.insert(Font(SansRegular))
+  svg.classes.insert("text")
   svg.add(
     @xml_emit.Element::new("text")
     .attr("class", "text")
@@ -244,7 +244,7 @@ fn render_connection_entry(
     false,
   )
   svg.add("</g>")
-  svg.features.insert(Font(SansRegular))
+  svg.classes.insert("text")
   svg.add(
     @xml_emit.Element::new("text")
     .attr("class", "text")
