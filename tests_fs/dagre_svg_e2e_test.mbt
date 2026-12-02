@@ -85,7 +85,7 @@ fn sort_strings(values : Array[String]) -> Array[String] {
 
 ///|
 async fn read_required_file(path : String) -> Result[String, String] {
-  try @fs.read_file(path).text() catch {
+  try @fs.read_text(path) catch {
     error => Err("failed to read '\{path}': \{error}")
   } noraise {
     content => Ok(content)

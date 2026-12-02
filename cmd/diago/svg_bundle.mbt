@@ -403,7 +403,7 @@ async fn build_image_data_uri(
     )
   } else {
     let path = resolve_local_image_path(normalized, base_path)
-    let bytes = @fs.read_file(path).binary() catch {
+    let bytes = @fs.read_binary(path) catch {
       error => return Err("failed to read image file '\{path}': \{error}")
     }
     (bytes, resolve_bundle_mime_type(path, bytes, ""))
@@ -482,7 +482,7 @@ async fn fetch_remote_image_bytes(
   for current = url, redirects = 0 {
     let fetched = @async.with_timeout(remote_fetch_timeout_ms, () => {
       let proxy = match remote_proxy_url(current) {
-        Some(proxy_url) => Some(@http.Client(proxy_url))
+        Some(proxy_url) => Some(@http.Proxy(proxy_url))
         None => None
       }
       let (response, client) = @http.get_stream(
@@ -537,11 +537,11 @@ async fn fetch_remote_image_bytes(
 
 ///|
 async fn read_remote_image_body(
-  reader : &@io.Reader,
+  reader : &@io.BinaryReader,
   url : String,
 ) -> Result[Bytes, String] {
   let buffer = @buffer.Buffer(capacity=4096)
-  while reader.read_some(max_len=64 * 1024) is Some(chunk) {
+  while reader.read() is Some(chunk) {
     if buffer.length() + chunk.length() > max_bundle_image_size {
       return Err(
         "fetched image '\{url}' exceeds max size \{max_bundle_image_size} bytes",

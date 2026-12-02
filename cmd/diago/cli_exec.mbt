@@ -66,7 +66,7 @@ async fn execute_render(request : RenderRequest) -> Result[Unit, String] {
 ///|
 async fn execute_render_once(request : RenderRequest) -> Result[Unit, String] {
   if request.from_stdin {
-    let source = @fs.read_file("/dev/stdin").text() catch {
+    let source = @fs.read_text("/dev/stdin") catch {
       error => return Err("Error reading from stdin: \{error}")
     }
     let compiled = match compile_render_source(request, source, None) {
@@ -81,7 +81,7 @@ async fn execute_render_once(request : RenderRequest) -> Result[Unit, String] {
     Some(path_raw) => normalize_input_path(path_raw)
     None => return Err("internal error: missing input path")
   }
-  let source = @fs.read_file(input_path).text() catch {
+  let source = @fs.read_text(input_path) catch {
     error => return Err("Error reading file '\{input_path}': \{error}")
   }
   let compiled = match
@@ -244,7 +244,7 @@ async fn execute_render_watch(request : RenderRequest) -> Result[Unit, String] {
     None => replace_extension(input, output_extension(request.output_mode))
   }
   let base_path = get_dir_path(input)
-  let mut last_source = @fs.read_file(input).text() catch {
+  let mut last_source = @fs.read_text(input) catch {
     error => return Err("Error reading file '\{input}': \{error}")
   }
   let initial = compile_render_source(request, last_source, base_path)
@@ -267,7 +267,7 @@ async fn execute_render_watch(request : RenderRequest) -> Result[Unit, String] {
 
   while true {
     @async.sleep(request.watch_interval_ms)
-    let maybe_source = Some(@fs.read_file(input).text()) catch {
+    let maybe_source = Some(@fs.read_text(input)) catch {
       error => {
         let display = "Error reading file '\{input}': \{error}"
         println(display)
@@ -298,7 +298,7 @@ async fn execute_fmt(request : FmtRequest) -> Result[Unit, String] {
   let mut unformatted_count = 0
   for file_path in request.files {
     let normalized = normalize_input_path(file_path)
-    let source = @fs.read_file(normalized).text() catch {
+    let source = @fs.read_text(normalized) catch {
       error => return Err("Error reading file '\{normalized}': \{error}")
     }
     let (ast, parse_errors) = @compiler.parse(source)
@@ -310,7 +310,7 @@ async fn execute_fmt(request : FmtRequest) -> Result[Unit, String] {
       if request.check {
         unformatted_count = unformatted_count + 1
       } else {
-        @fs.write_file(normalized, formatted, create_mode=CreateOrTruncate) catch {
+        @fs.write_text(normalized, formatted, create_mode=CreateOrTruncate) catch {
           error => return Err("Error writing file '\{normalized}': \{error}")
         }
       }
@@ -328,7 +328,7 @@ async fn execute_fmt(request : FmtRequest) -> Result[Unit, String] {
 ///|
 async fn execute_validate(request : ValidateRequest) -> Result[Unit, String] {
   let source = if request.from_stdin {
-    @fs.read_file("/dev/stdin").text() catch {
+    @fs.read_text("/dev/stdin") catch {
       error => return Err("Error reading from stdin: \{error}")
     }
   } else {
@@ -337,7 +337,7 @@ async fn execute_validate(request : ValidateRequest) -> Result[Unit, String] {
       None => return Err("internal error: missing validate input path")
     }
     let path = normalize_input_path(path_raw)
-    @fs.read_file(path).text() catch {
+    @fs.read_text(path) catch {
       error => return Err("Error reading file '\{path}': \{error}")
     }
   }

@@ -422,7 +422,7 @@ async test "local image assets are bundled even when remote bundling is disabled
   let icon_svg =
     #|<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>
   remove_config_test_file(icon_path)
-  @fs.write_file(icon_path, icon_svg, create_mode=CreateOrTruncate)
+  @fs.write_text(icon_path, icon_svg, create_mode=CreateOrTruncate)
   let source =
     #|photo: {
     #|  shape: image
@@ -441,7 +441,7 @@ async test "svg compile keeps output when local bundling reports an error" {
   let icon_svg =
     #|<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>
   remove_config_test_file(ok_icon_path)
-  @fs.write_file(ok_icon_path, icon_svg, create_mode=CreateOrTruncate)
+  @fs.write_text(ok_icon_path, icon_svg, create_mode=CreateOrTruncate)
   let source =
     #|good: {
     #|  shape: image

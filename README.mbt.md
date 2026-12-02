@@ -139,7 +139,7 @@ async fn main {
 }
 ```
 
-`compile_file` and `parse_file` use `moonbitlang/async/fs`, resolve imports
+`compile_file` and `parse_file` use `moonbitlang/core/async/fs`, resolve imports
 relative to the input file, and preserve a custom resolver supplied by the
 caller.
 

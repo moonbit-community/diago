@@ -47,9 +47,7 @@ pub async fn import_resolver(
       }
       attempted[import_path] = true
       let full_path = import_full_path(import_path, base_path)
-      let content = Some(@async_fs.read_file(full_path).text()) catch {
-        _ => None
-      }
+      let content = Some(@async_fs.read_text(full_path)) catch { _ => None }
       match content {
         Some(value) => {
           loaded[import_path] = value
@@ -111,7 +109,7 @@ pub async fn compile_file(
 
 ///|
 async fn read_source_file(file_path : String) -> String raise @diago.DiagoError {
-  @async_fs.read_file(file_path).text() catch {
+  @async_fs.read_text(file_path) catch {
     error => raise IOError("Error reading file '\{file_path}': \{error}")
   }
 }

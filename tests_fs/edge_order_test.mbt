@@ -17,7 +17,7 @@
 
 ///|
 async test "edge order: architecture load_balancer fanout" {
-  let source = @fs.read_file("examples/architecture.d2").text()
+  let source = @fs.read_text("examples/architecture.d2")
   let (ast, errors) = @parser.parse(source)
   if !errors.is_empty() {
     fail("parse errors: \{errors}")

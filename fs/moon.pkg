@@ -1,12 +1,12 @@
 import {
   "moonbit-community/diago",
   "moonbit-community/diago/ir",
-  "moonbitlang/async/fs" @async_fs,
+  "moonbitlang/core/async/fs" @async_fs,
   "moonbitlang/x/path" @system_path,
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"
 
 supported_targets = "+native"

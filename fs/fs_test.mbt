@@ -21,7 +21,7 @@ async fn remove_test_path(path : String) -> Unit {
 
 ///|
 async fn remove_test_dir(path : String) -> Unit {
-  @async_fs.rmdir(path) catch {
+  @async_fs.remove(path) catch {
     _ => ()
   }
 }
@@ -36,17 +36,17 @@ async fn prepare_import_fixture(dir : String) -> (String, String, String) {
   remove_test_path(nested_path)
   remove_test_dir(dir)
   @async_fs.mkdir(dir)
-  @async_fs.write_file(
+  @async_fs.write_text(
     main_path,
     "common: @common",
     create_mode=CreateOrTruncate,
   )
-  @async_fs.write_file(
+  @async_fs.write_text(
     dep_path,
     "server\ndatabase\nnested: @nested",
     create_mode=CreateOrTruncate,
   )
-  @async_fs.write_file(nested_path, "leaf", create_mode=CreateOrTruncate)
+  @async_fs.write_text(nested_path, "leaf", create_mode=CreateOrTruncate)
   (main_path, dep_path, nested_path)
 }
 
