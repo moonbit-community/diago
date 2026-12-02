@@ -29,6 +29,77 @@ let d2_base_stylesheet : String =
   #|
 
 ///|
+#derive(Eq, Hash)
+priv enum SvgFeature {
+  Font(@fonts.Face)
+  TextUnderline
+  TextLink
+  AnimatedConnection
+  AnimatedShape
+  AppendixIcon
+}
+
+///|
+priv struct SvgOutput {
+  document : @svg.Svg
+  features : @hashset.HashSet[SvgFeature]
+  paths : Array[String]?
+}
+
+///|
+fn SvgOutput::new(document : @svg.Svg, paths? : Array[String]) -> SvgOutput {
+  { document, features: HashSet([]), paths, }
+}
+
+///|
+fn SvgOutput::add(self : SvgOutput, fragment : String) -> Unit {
+  self.document.add(fragment)
+}
+
+///|
+fn SvgOutput::open_group(self : SvgOutput, transform : String) -> Unit {
+  self.document.open_group(transform)
+}
+
+///|
+fn SvgOutput::close_group(self : SvgOutput) -> Unit {
+  self.document.close_group()
+}
+
+///|
+fn SvgOutput::record_text_classes(self : SvgOutput, classes : String) -> Unit {
+  for cls in classes.split(" ") {
+    match cls {
+      "text" => self.features.insert(Font(SansRegular))
+      "text-bold" => self.features.insert(Font(SansBold))
+      "text-italic" => self.features.insert(Font(SansItalic))
+      "text-mono" => self.features.insert(Font(MonoRegular))
+      "text-mono-bold" => {
+        self.features.insert(Font(MonoRegular))
+        self.features.insert(Font(MonoBold))
+      }
+      "text-mono-italic" => {
+        self.features.insert(Font(MonoRegular))
+        self.features.insert(Font(MonoItalic))
+      }
+      _ => self.record_style_class(cls)
+    }
+  }
+}
+
+///|
+fn SvgOutput::record_style_class(self : SvgOutput, cls : StringView) -> Unit {
+  match cls {
+    "text-underline" => self.features.insert(TextUnderline)
+    "text-link" => self.features.insert(TextLink)
+    "animated-connection" => self.features.insert(AnimatedConnection)
+    "animated-shape" => self.features.insert(AnimatedShape)
+    "appendix-icon" => self.features.insert(AppendixIcon)
+    _ => ()
+  }
+}
+
+///|
 priv struct SvgEmitAssets {
   diagram_hash : String
   light_theme : @themes.Theme
@@ -295,29 +366,6 @@ fn d2_theme_stylesheet(
 }
 
 ///|
-fn append_on_trigger(
-  out : StringBuilder,
-  source : String,
-  triggers : Array[String],
-  content : String,
-) -> Unit {
-  if !d2_has_any_trigger(source, triggers) {
-    return
-  }
-  out.write_string(content)
-}
-
-///|
-fn d2_has_any_trigger(source : String, triggers : Array[String]) -> Bool {
-  for trigger in triggers {
-    if source.contains(trigger) {
-      return true
-    }
-  }
-  false
-}
-
-///|
 fn d2_subset_font_data_url(
   ttf_bytes : Bytes,
   corpus : String,
@@ -365,129 +413,76 @@ fn d2_unique_chars(text : String) -> String {
 ///|
 fn d2_embed_fonts_styles(
   diagram_hash : String,
-  source : String,
+  features : @hashset.HashSet[SvgFeature],
   corpus : String,
   fonts : @fonts.Resolver,
 ) -> String raise @render_api.RenderError {
   let out = StringBuilder()
-  let regular_text_triggers = [
-    "class=\"text\"", "class=\"text ", "class=\"md\"", "class=\"md ",
-  ]
-  let markdown_triggers = ["class=\"md\"", "class=\"md "]
-  let bold_triggers = ["class=\"text-bold", "<b>", "<strong>"]
-  let italic_triggers = ["class=\"text-italic", "<em>", "<dfn>"]
-  let mono_triggers = [
-    "class=\"text-mono", "<pre>", "<code>", "<kbd>", "<samp>",
-  ]
-  let mono_bold_triggers = ["class=\"text-mono-bold"]
-  let mono_italic_triggers = ["class=\"text-mono-italic"]
-  let regular_data = if d2_has_any_trigger(source, regular_text_triggers) {
-    resolve_font_data_url(fonts, SansRegular, corpus)
-  } else {
-    ""
+  if features.contains(Font(SansRegular)) {
+    let regular_data = resolve_font_data_url(fonts, SansRegular, corpus)
+    out.write_string(
+      "\n.\{diagram_hash} .text {\n\tfont-family: \"\{diagram_hash}-font-regular\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-regular;\n\tsrc: url(\"\{regular_data}\");\n}",
+    )
   }
-  let semibold_data = if d2_has_any_trigger(source, markdown_triggers) {
-    resolve_font_data_url(fonts, SansSemibold, corpus)
-  } else {
-    ""
+  if features.contains(Font(SansSemibold)) {
+    let semibold_data = resolve_font_data_url(fonts, SansSemibold, corpus)
+    out.write_string(
+      "\n@font-face {\n\tfont-family: \{diagram_hash}-font-semibold;\n\tsrc: url(\"\{semibold_data}\");\n}",
+    )
   }
-  let bold_data = if d2_has_any_trigger(source, bold_triggers) {
-    resolve_font_data_url(fonts, SansBold, corpus)
-  } else {
-    ""
+  if features.contains(TextUnderline) {
+    out.write_string("\n.text-underline {\n\ttext-decoration: underline;\n}")
   }
-  let italic_data = if d2_has_any_trigger(source, italic_triggers) {
-    resolve_font_data_url(fonts, SansItalic, corpus)
-  } else {
-    ""
+  if features.contains(TextLink) {
+    out.write_string(
+      "\n.text-link {\n\tfill: blue;\n}\n\n.text-link:visited {\n\tfill: purple;\n}",
+    )
   }
-  let mono_regular_data = if d2_has_any_trigger(source, mono_triggers) {
-    resolve_font_data_url(fonts, MonoRegular, corpus)
-  } else {
-    ""
+  if features.contains(AnimatedConnection) {
+    out.write_string(
+      "\n@keyframes dashdraw {\n\tfrom {\n\t\tstroke-dashoffset: 0;\n\t}\n}\n",
+    )
   }
-  let mono_bold_data = if d2_has_any_trigger(source, mono_bold_triggers) {
-    resolve_font_data_url(fonts, MonoBold, corpus)
-  } else {
-    ""
+  if features.contains(AnimatedShape) {
+    out.write_string(
+      "\n@keyframes shapeappear {\n    0%, 100% { transform: translateY(0); filter: drop-shadow(0px 0px 0px rgba(0,0,0,0)); }\n    50% { transform: translateY(-4px); filter: drop-shadow(0px 12.6px 25.2px rgba(50,50,93,0.25)) drop-shadow(0px 7.56px 15.12px rgba(0,0,0,0.1)); }\n}\n.animated-shape {\n\tanimation: shapeappear 1s linear infinite;\n}\n",
+    )
   }
-  let mono_italic_data = if d2_has_any_trigger(source, mono_italic_triggers) {
-    resolve_font_data_url(fonts, MonoItalic, corpus)
-  } else {
-    ""
+  if features.contains(AppendixIcon) {
+    out.write_string(
+      "\n.appendix-icon {\n\tfilter: drop-shadow(0px 0px 32px rgba(31, 36, 58, 0.1));\n}",
+    )
   }
-  append_on_trigger(
-    out,
-    source,
-    regular_text_triggers,
-    "\n.\{diagram_hash} .text {\n\tfont-family: \"\{diagram_hash}-font-regular\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-regular;\n\tsrc: url(\"\{regular_data}\");\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    markdown_triggers,
-    "\n@font-face {\n\tfont-family: \{diagram_hash}-font-semibold;\n\tsrc: url(\"\{semibold_data}\");\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    ["text-underline"],
-    "\n.text-underline {\n\ttext-decoration: underline;\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    ["text-link"],
-    "\n.text-link {\n\tfill: blue;\n}\n\n.text-link:visited {\n\tfill: purple;\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    ["animated-connection"],
-    "\n@keyframes dashdraw {\n\tfrom {\n\t\tstroke-dashoffset: 0;\n\t}\n}\n",
-  )
-  append_on_trigger(
-    out,
-    source,
-    ["animated-shape"],
-    "\n@keyframes shapeappear {\n    0%, 100% { transform: translateY(0); filter: drop-shadow(0px 0px 0px rgba(0,0,0,0)); }\n    50% { transform: translateY(-4px); filter: drop-shadow(0px 12.6px 25.2px rgba(50,50,93,0.25)) drop-shadow(0px 7.56px 15.12px rgba(0,0,0,0.1)); }\n}\n.animated-shape {\n\tanimation: shapeappear 1s linear infinite;\n}\n",
-  )
-  append_on_trigger(
-    out,
-    source,
-    ["appendix-icon"],
-    "\n.appendix-icon {\n\tfilter: drop-shadow(0px 0px 32px rgba(31, 36, 58, 0.1));\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    bold_triggers,
-    "\n.\{diagram_hash} .text-bold {\n\tfont-family: \"\{diagram_hash}-font-bold\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-bold;\n\tsrc: url(\"\{bold_data}\");\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    italic_triggers,
-    "\n.\{diagram_hash} .text-italic {\n\tfont-family: \"\{diagram_hash}-font-italic\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-italic;\n\tsrc: url(\"\{italic_data}\");\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    mono_triggers,
-    "\n.\{diagram_hash} .text-mono {\n\tfont-family: \"\{diagram_hash}-font-mono\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono;\n\tsrc: url(\"\{mono_regular_data}\");\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    mono_bold_triggers,
-    "\n.\{diagram_hash} .text-mono-bold {\n\tfont-family: \"\{diagram_hash}-font-mono-bold\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono-bold;\n\tsrc: url(\"\{mono_bold_data}\");\n}",
-  )
-  append_on_trigger(
-    out,
-    source,
-    mono_italic_triggers,
-    "\n.\{diagram_hash} .text-mono-italic {\n\tfont-family: \"\{diagram_hash}-font-mono-italic\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono-italic;\n\tsrc: url(\"\{mono_italic_data}\");\n}",
-  )
+  if features.contains(Font(SansBold)) {
+    let bold_data = resolve_font_data_url(fonts, SansBold, corpus)
+    out.write_string(
+      "\n.\{diagram_hash} .text-bold {\n\tfont-family: \"\{diagram_hash}-font-bold\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-bold;\n\tsrc: url(\"\{bold_data}\");\n}",
+    )
+  }
+  if features.contains(Font(SansItalic)) {
+    let italic_data = resolve_font_data_url(fonts, SansItalic, corpus)
+    out.write_string(
+      "\n.\{diagram_hash} .text-italic {\n\tfont-family: \"\{diagram_hash}-font-italic\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-italic;\n\tsrc: url(\"\{italic_data}\");\n}",
+    )
+  }
+  if features.contains(Font(MonoRegular)) {
+    let mono_regular_data = resolve_font_data_url(fonts, MonoRegular, corpus)
+    out.write_string(
+      "\n.\{diagram_hash} .text-mono {\n\tfont-family: \"\{diagram_hash}-font-mono\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono;\n\tsrc: url(\"\{mono_regular_data}\");\n}",
+    )
+  }
+  if features.contains(Font(MonoBold)) {
+    let mono_bold_data = resolve_font_data_url(fonts, MonoBold, corpus)
+    out.write_string(
+      "\n.\{diagram_hash} .text-mono-bold {\n\tfont-family: \"\{diagram_hash}-font-mono-bold\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono-bold;\n\tsrc: url(\"\{mono_bold_data}\");\n}",
+    )
+  }
+  if features.contains(Font(MonoItalic)) {
+    let mono_italic_data = resolve_font_data_url(fonts, MonoItalic, corpus)
+    out.write_string(
+      "\n.\{diagram_hash} .text-mono-italic {\n\tfont-family: \"\{diagram_hash}-font-mono-italic\";\n}\n@font-face {\n\tfont-family: \{diagram_hash}-font-mono-italic;\n\tsrc: url(\"\{mono_italic_data}\");\n}",
+    )
+  }
   @xml_emit.Element::new("style")
   .attr("type", "text/css")
   .cdata(out.to_string())
@@ -1895,6 +1890,7 @@ fn d2_render_text_spans(text : String, x : Double, height : Double) -> String {
 
 ///|
 fn d2_text_element(
+  svg : SvgOutput,
   x : Double,
   y : Double,
   text : String,
@@ -1907,6 +1903,7 @@ fn d2_text_element(
   text_anchor~ : String = "middle",
   fill_class_token~ : String? = None,
 ) -> String {
+  svg.record_text_classes(font_class)
   let classes : Array[String] = [font_class]
   match fill_class_token {
     Some(token) => if token != "" { classes.push("fill-\{token}") }
@@ -1940,6 +1937,7 @@ fn d2_text_element(
 
 ///|
 fn d2_group_open(
+  svg : SvgOutput,
   class_name : String,
   style~ : String = "",
   filter~ : String = "",
@@ -1948,6 +1946,9 @@ fn d2_group_open(
   let sb = StringBuilder()
   sb.write_string("<g")
   if class_name != "" {
+    for cls in class_name.split(" ") {
+      svg.record_style_class(cls)
+    }
     sb.write_string(" class=\"\{@svg.escape_xml(class_name)}\"")
   }
   if style != "" {
@@ -1997,6 +1998,7 @@ fn d2_stroke_dash_attributes(
 
 ///|
 fn d2_connection_path_element(
+  svg : SvgOutput,
   d : String,
   stroke : String,
   stroke_signature : String,
@@ -2012,6 +2014,7 @@ fn d2_connection_path_element(
 ) -> String {
   let classes : Array[String] = ["connection"]
   if animated {
+    svg.features.insert(AnimatedConnection)
     classes.push("animated-connection")
   }
   let stroke_class_token = match theme_token(stroke_signature) {
@@ -2290,23 +2293,23 @@ fn d2_shape_ellipse(
 ///|
 fn emit_svg_document(
   graph : Diagram,
-  svg : @svg.Svg,
+  svg : SvgOutput,
+  background_count : Int32,
   config : SvgConfig,
   assets : SvgEmitAssets,
   fonts : @fonts.Resolver,
 ) -> String raise @render_api.RenderError {
-  let outer_width = d2_ceil_to_int(svg.width())
-  let outer_height = d2_ceil_to_int(svg.height())
+  let outer_width = d2_ceil_to_int(svg.document.width())
+  let outer_height = d2_ceil_to_int(svg.document.height())
   let inner_width = outer_width
   let inner_height = outer_height
   let outer_viewbox = "0 0 \{outer_width} \{outer_height}"
-  let inner_viewbox = "\{svg.viewbox_x().to_int()} \{svg.viewbox_y().to_int()} \{inner_width} \{inner_height}"
-  let body_elements = svg.elements()
-  let body_source = body_elements.join("") + assets.tail_elements.join("")
+  let inner_viewbox = "\{svg.document.viewbox_x().to_int()} \{svg.document.viewbox_y().to_int()} \{inner_width} \{inner_height}"
+  let body_elements = svg.document.elements()
   let corpus = graph.get_corpus()
   let upper_blocks : Array[String] = []
   upper_blocks.push(
-    d2_embed_fonts_styles(assets.diagram_hash, body_source, corpus, fonts),
+    d2_embed_fonts_styles(assets.diagram_hash, svg.features, corpus, fonts),
   )
   upper_blocks.push(
     @xml_emit.Element::new("style")
@@ -2340,24 +2343,21 @@ fn emit_svg_document(
     )
     .attr("preserveAspectRatio", "\{d2_alignment(config)} meet")
     .attr("viewBox", outer_viewbox)
-    .attr_num_if("width", svg.width(), config.scale is Some(_))
-    .attr_num_if("height", svg.height(), config.scale is Some(_))
+    .attr_num_if("width", svg.document.width(), config.scale is Some(_))
+    .attr_num_if("height", svg.document.height(), config.scale is Some(_))
   let inner = @xml_emit.Element::new("svg")
     .attr("class", "\{assets.diagram_hash} d2-svg")
     .attr_int("width", inner_width)
     .attr_int("height", inner_height)
     .attr("viewBox", inner_viewbox)
   let sb = StringBuilder()
-  if svg.include_xml_declaration() {
+  if svg.document.include_xml_declaration() {
     sb.write_string("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
   }
   sb.write_string(outer.open_tag())
   sb.write_string(inner.open_tag())
-  let mut body_index = 0
-  while body_index < body_elements.length() &&
-        body_elements[body_index].has_prefix("<rect") {
-    sb.write_string(body_elements[body_index])
-    body_index = body_index + 1
+  for element in body_elements[:background_count] {
+    sb.write_string(element)
   }
   for block in upper_blocks {
     sb.write_string(block)
@@ -2366,7 +2366,7 @@ fn emit_svg_document(
   for def in assets.defs {
     combined_defs.push(def)
   }
-  for def in svg.defs() {
+  for def in svg.document.defs() {
     combined_defs.push(def)
   }
   let defs_block = emit_defs_block(combined_defs)
@@ -2376,15 +2376,13 @@ fn emit_svg_document(
   for def in assets.body_prefix_defs {
     sb.write_string(emit_defs_block([def]))
   }
-  let mut index = body_index
-  while index < body_elements.length() {
-    sb.write_string(body_elements[index])
-    index = index + 1
+  for element in body_elements[background_count:] {
+    sb.write_string(element)
   }
   for tail in assets.tail_elements {
     sb.write_string(tail)
   }
-  for script in svg.scripts() {
+  for script in svg.document.scripts() {
     sb.write_string(
       @xml_emit.Element::new("script")
       .attr("type", "text/javascript")

@@ -111,3 +111,48 @@ test "external font URLs are escaped as CSS strings" {
     svg.contains("url(\"https://example.test/a\\\"b\\\\c\\a d.woff2\")"),
   )
 }
+
+///|
+test "labels that resemble CSS classes do not trigger styles" {
+  let label = "animated-connection animated-shape text-link text-underline appendix-icon"
+  let diagram = diagram_from_source("a: \"\{label}\" { style.bold: false }")
+  let svg = @renderer_svg_core.render(
+    diagram,
+    @renderer_svg_core.SvgConfig::new(),
+    fonts=fn(_) { Some(Url("https://example.test/font.woff2")) },
+  )
+  assert_true(svg.contains(label))
+  assert_false(svg.contains("@keyframes dashdraw"))
+  assert_false(svg.contains("@keyframes shapeappear"))
+  assert_false(svg.contains(".text-link {"))
+  assert_false(svg.contains(".text-underline {"))
+  assert_false(svg.contains(".appendix-icon {"))
+}
+
+///|
+test "Markdown font roles are recorded for formatted and raw HTML nodes" {
+  let source =
+    #|a: |md
+    #|  **Bold** *emphasis* <kbd>key</kbd>
+    #||
+  let diagram = diagram_from_source(source)
+  let requested : Array[@fonts.Face] = []
+  let svg = @renderer_svg_core.render(
+    diagram,
+    @renderer_svg_core.SvgConfig::new(),
+    fonts=fn(face) {
+      requested.push(face)
+      Some(Url("https://example.test/\{face.name()}.woff2"))
+    },
+  )
+  assert_true(
+    svg.contains("<strong>Bold</strong> <em>emphasis</em> <kbd>key</kbd>"),
+  )
+  assert_eq(requested, [
+    SansRegular,
+    SansSemibold,
+    SansBold,
+    SansItalic,
+    MonoRegular,
+  ])
+}

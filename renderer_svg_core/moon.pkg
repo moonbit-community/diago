@@ -15,7 +15,9 @@ import {
   "moonbitlang/core/math",
   "moonbitlang/x/codec/base64",
   "moonbitlang/x/crypto",
+  "moonbit-community/cmark/cmark",
   "moonbit-community/cmark/cmark_html",
+  "moonbit-community/cmark/cmark_renderer",
 }
 
 import {

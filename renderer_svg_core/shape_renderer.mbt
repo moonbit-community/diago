@@ -116,7 +116,7 @@ fn render_ellipse_svg(ctx : SvgShapeContext) -> Unit {
 fn render_diamond_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_diamond(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -132,7 +132,7 @@ fn render_diamond_svg(ctx : SvgShapeContext) -> Unit {
 fn render_hexagon_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_hexagon(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -146,14 +146,20 @@ fn render_hexagon_svg(ctx : SvgShapeContext) -> Unit {
 
 ///|
 fn render_octagon_svg(ctx : SvgShapeContext) -> Unit {
-  render_svg_octagon(ctx.svg, ctx.box_, ctx.fill, ctx.stroke, ctx.stroke_width)
+  render_svg_octagon(
+    SvgOutput::new(ctx.svg),
+    ctx.box_,
+    ctx.fill,
+    ctx.stroke,
+    ctx.stroke_width,
+  )
 }
 
 ///|
 fn render_parallelogram_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_parallelogram(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -169,7 +175,7 @@ fn render_parallelogram_svg(ctx : SvgShapeContext) -> Unit {
 fn render_cylinder_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_cylinder(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -185,7 +191,7 @@ fn render_cylinder_svg(ctx : SvgShapeContext) -> Unit {
 fn render_person_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_person(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -202,7 +208,7 @@ fn render_person_svg(ctx : SvgShapeContext) -> Unit {
 fn render_cloud_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_cloud(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -218,7 +224,7 @@ fn render_cloud_svg(ctx : SvgShapeContext) -> Unit {
 fn render_document_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_document(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -234,7 +240,7 @@ fn render_document_svg(ctx : SvgShapeContext) -> Unit {
 fn render_queue_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_queue(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -250,7 +256,7 @@ fn render_queue_svg(ctx : SvgShapeContext) -> Unit {
 fn render_stored_data_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_stored_data(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -266,7 +272,7 @@ fn render_stored_data_svg(ctx : SvgShapeContext) -> Unit {
 fn render_page_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_page(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -282,7 +288,7 @@ fn render_page_svg(ctx : SvgShapeContext) -> Unit {
 fn render_package_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_package(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -298,7 +304,7 @@ fn render_package_svg(ctx : SvgShapeContext) -> Unit {
 fn render_step_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_step(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -314,7 +320,7 @@ fn render_step_svg(ctx : SvgShapeContext) -> Unit {
 fn render_callout_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_callout(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -330,7 +336,7 @@ fn render_callout_svg(ctx : SvgShapeContext) -> Unit {
 fn render_c4_person_svg(ctx : SvgShapeContext) -> Unit {
   let theme = @themes.get_theme(ctx.config.theme_id)
   render_svg_c4_person(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.fill,
     ctx.stroke,
@@ -346,7 +352,7 @@ fn render_c4_person_svg(ctx : SvgShapeContext) -> Unit {
 ///|
 fn render_c4_container_svg(ctx : SvgShapeContext) -> Unit {
   render_svg_c4_container(
-    ctx.svg,
+    SvgOutput::new(ctx.svg),
     ctx.box_,
     ctx.label,
     ctx.fill,

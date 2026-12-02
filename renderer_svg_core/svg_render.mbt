@@ -1999,6 +1999,7 @@ fn positioned_tooltip_tail(
 
 ///|
 fn render_positioned_tooltip(
+  svg : SvgOutput,
   obj : Shape,
   box : Box,
   config : SvgConfig,
@@ -2046,15 +2047,9 @@ fn render_positioned_tooltip(
             tooltip_height.to_double(),
           )
       }
-      let md_html = normalize_markdown_xhtml(
-        @cmark_html.render(
-          safe=false,
-          strict=false,
-          @text_metrics.markdown_source_like_d2(text),
-        ) catch {
-          _ => @svg.escape_xml(text)
-        },
-      )
+      let md_html = render_markdown_xhtml(svg, text) catch {
+        _ => @svg.escape_xml(text)
+      }
       let foreign = @xml_emit.Element::new("foreignObject")
         .attr("x", d2_fixed6(x + 10.0))
         .attr("y", d2_fixed6(y + 10.0))
@@ -2078,6 +2073,7 @@ fn render_positioned_tooltip(
 
 ///|
 fn render_object_appendix_icons(
+  svg : SvgOutput,
   diagram_hash : String,
   obj : Shape,
   box : @graph.Box,
@@ -2101,7 +2097,7 @@ fn render_object_appendix_icons(
     0
   }
 
-  match render_positioned_tooltip(obj, box, config, theme) {
+  match render_positioned_tooltip(svg, obj, box, config, theme) {
     Some(rendered) => elements.push(rendered)
     None => ()
   }
@@ -2113,6 +2109,7 @@ fn render_object_appendix_icons(
         let y = anchor_y - APPENDIX_ICON_RADIUS
         let clip_id = "clip0_3427_35082111-\{diagram_hash}-\{d2_svg_id(d2_output_abs_id(obj.id))}"
         let icon_svg = tooltip_icon_svg(clip_id)
+        svg.features.insert(AppendixIcon)
         elements.push(
           "<g transform=\"translate(\{x} \{y})\" class=\"appendix-icon\"><title>\{@svg.escape_xml(text)}</title>\{icon_svg}\n</g>",
         )
@@ -2126,6 +2123,7 @@ fn render_object_appendix_icons(
       let y = anchor_y - APPENDIX_ICON_RADIUS
       let clip_id = "clip0_3440_35088111-\{diagram_hash}-\{d2_svg_id(d2_output_abs_id(obj.id))}"
       let icon_svg = link_icon_svg(clip_id)
+      svg.features.insert(AppendixIcon)
       elements.push(
         "<g transform=\"translate(\{x} \{y})\" class=\"appendix-icon\">\{icon_svg}\n</g>",
       )
@@ -2218,6 +2216,7 @@ fn d2_cubic_line_value(
 
 ///|
 fn append_object_appendix_icons(
+  svg : SvgOutput,
   diagram_hash : String,
   appendix_items : Array[String],
   obj : Shape,
@@ -2226,14 +2225,16 @@ fn append_object_appendix_icons(
   theme : @themes.Theme,
 ) -> Unit {
   for
-    item in render_object_appendix_icons(diagram_hash, obj, box, config, theme) {
+    item in render_object_appendix_icons(
+      svg, diagram_hash, obj, box, config, theme,
+    ) {
     appendix_items.push(item)
   }
 }
 
 ///|
 fn append_object_title(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   obj : Shape,
   object_pass_active : Bool,
 ) -> Unit {
@@ -2352,7 +2353,7 @@ fn compute_root_canvas_metrics(
 
 ///|
 fn add_root_background_rect(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   x : Double,
   y : Double,
   width : Double,
@@ -2386,7 +2387,7 @@ fn add_root_background_rect(
 
 ///|
 fn add_root_overlay_rect(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   x : Double,
   y : Double,
   width : Double,
@@ -2412,7 +2413,7 @@ fn add_root_overlay_rect(
 
 ///|
 fn render_root_background(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   metrics : RootCanvasMetrics,
   theme : @themes.Theme,
   use_css_theme_vars : Bool,
@@ -2584,10 +2585,10 @@ pub fn render_svg(
     None => (viewbox_width, viewbox_height)
   }
   // Create SVG document
-  let svg = @svg.Svg::new(width, height)
-  svg.set_viewbox(viewbox_x, viewbox_y, viewbox_width, viewbox_height)
+  let svg = SvgOutput::new(@svg.Svg::new(width, height))
+  svg.document.set_viewbox(viewbox_x, viewbox_y, viewbox_width, viewbox_height)
   if config.no_xml_tag {
-    svg.set_include_xml_declaration(false)
+    svg.document.set_include_xml_declaration(false)
   }
   let scope_class = style_scope_class(graph, config)
   let has_markdown_shape = graph_has_markdown_shape(graph)
@@ -2622,6 +2623,7 @@ pub fn render_svg(
   let appendix_items : Array[String] = []
   // Background
   render_root_background(svg, root_canvas, light_theme, use_css_theme_vars)
+  let background_count = svg.document.elements().length()
   // reference behavior: skip custom control bar rendering.
   // reference behavior: render in one combined z-ordered stream of shapes+connections.
   // Shapes still use internal background/foreground passes when needed, but are
@@ -2709,13 +2711,12 @@ pub fn render_svg(
 
   // Render legend (always visible across layer/scenario/step switching)
   match legend_layout {
-    Some(layout) =>
-      render_legend_svg(svg, layout, scope_class, config, light_theme)
+    Some(layout) => render_legend(svg, layout, scope_class, config, light_theme)
     None => ()
   }
 
   // reference behavior: skip injecting custom control scripts.
-  emit_svg_document(graph, svg, config, emit_assets, fonts)
+  emit_svg_document(graph, svg, background_count, config, emit_assets, fonts)
 }
 
 ///|
@@ -3181,7 +3182,7 @@ fn marker_def(
 
 ///|
 fn marker_url_for_edge(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   diagram_hash : String,
   marker_ids : Map[String, String],
   arrowhead : ArrowheadType,
@@ -4215,6 +4216,76 @@ fn include_object_wrapper_class(cls : String) -> Bool {
 }
 
 ///|
+fn SvgOutput::record_raw_html(self : SvgOutput, html : String) -> Unit {
+  // Raw HTML is an input fragment. CommonMark's structured nodes are handled
+  // by the render callbacks below.
+  let triggers : Array[(String, SvgFeature)] = [
+    ("<b>", Font(SansBold)),
+    ("<strong>", Font(SansBold)),
+    ("<em>", Font(SansItalic)),
+    ("<dfn>", Font(SansItalic)),
+    ("<pre>", Font(MonoRegular)),
+    ("<code>", Font(MonoRegular)),
+    ("<kbd>", Font(MonoRegular)),
+    ("<samp>", Font(MonoRegular)),
+    ("class=\"text-bold", Font(SansBold)),
+    ("class=\"text-italic", Font(SansItalic)),
+    ("class=\"text-mono", Font(MonoRegular)),
+    ("class=\"text-mono-bold", Font(MonoBold)),
+    ("class=\"text-mono-italic", Font(MonoItalic)),
+    ("text-underline", TextUnderline),
+    ("text-link", TextLink),
+    ("animated-connection", AnimatedConnection),
+    ("animated-shape", AnimatedShape),
+    ("appendix-icon", AppendixIcon),
+  ]
+  for (trigger, feature) in triggers {
+    if html.contains(trigger) {
+      self.features.insert(feature)
+    }
+  }
+}
+
+///|
+fn render_markdown_xhtml(svg : SvgOutput, source : String) -> String raise {
+  svg.features.insert(Font(SansRegular))
+  svg.features.insert(Font(SansSemibold))
+  let tracking = @cmark_renderer.Renderer::new(
+    inline=fn(_, inline) {
+      match inline {
+        StrongEmphasis(_) => svg.features.insert(Font(SansBold))
+        Emphasis(_) => svg.features.insert(Font(SansItalic))
+        CodeSpan(_) => svg.features.insert(Font(MonoRegular))
+        RawHtml({ v, .. }) =>
+          for line in v.0 {
+            svg.record_raw_html(line.node.v)
+          }
+        _ => ()
+      }
+      false
+    },
+    block=fn(_, block) {
+      match block {
+        CodeBlock(_) => svg.features.insert(Font(MonoRegular))
+        HtmlBlock({ v, .. }) =>
+          for line in v.0 {
+            svg.record_raw_html(line.v)
+          }
+        _ => ()
+      }
+      false
+    },
+  )
+  let doc = @cmark.Doc::from_string(
+    @text_metrics.markdown_source_like_d2(source),
+    strict=false,
+  )
+  normalize_markdown_xhtml(
+    @cmark_html.renderer(safe=false).compose(tracking).doc_to_string(doc),
+  )
+}
+
+///|
 fn normalize_markdown_xhtml(html : String) -> String {
   let normalized = replace_all(
     replace_all(replace_all(html, "<br>", "<br />"), "<hr>", "<hr />"),
@@ -4255,7 +4326,7 @@ fn normalize_markdown_xhtml(html : String) -> String {
 
 ///|
 fn render_svg_markdown_label(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   obj : Shape,
   box : Box,
   layout_engine : String,
@@ -4271,15 +4342,9 @@ fn render_svg_markdown_label(
   if width_px <= 0 || height_px <= 0 {
     return
   }
-  let md_html = normalize_markdown_xhtml(
-    @cmark_html.render(
-      safe=false,
-      strict=false,
-      @text_metrics.markdown_source_like_d2(obj.label),
-    ) catch {
-      _ => obj.label
-    },
-  )
+  let md_html = render_markdown_xhtml(svg, obj.label) catch {
+    _ => normalize_markdown_xhtml(obj.label)
+  }
   let div_classes : Array[String] = [
     "md",
     if theme.rules.c4 && !is_container(obj) {
@@ -4342,7 +4407,7 @@ fn render_svg_markdown_label(
 
 ///|
 fn render_svg_latex_label(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   obj : Shape,
   box : Box,
   layout_engine : String,
@@ -4360,7 +4425,7 @@ fn render_svg_latex_label(
 
 ///|
 fn render_svg_object(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   diagram_hash : String,
   appendix_items : Array[String],
   obj : Shape,
@@ -4438,9 +4503,10 @@ fn render_svg_object(
         classes.push(cls)
       }
     }
-    svg.add(d2_group_open(classes.join(" "), style=opacity_style))
+    svg.add(d2_group_open(svg, classes.join(" "), style=opacity_style))
     svg.add(
       d2_group_open(
+        svg,
         if has_class(obj, "__diago_sequence_group") {
           "blend shape"
         } else {
@@ -4586,7 +4652,7 @@ fn render_svg_object(
       }
       if object_pass_active {
         append_object_appendix_icons(
-          diagram_hash, appendix_items, obj, box, config, theme,
+          svg, diagram_hash, appendix_items, obj, box, config, theme,
         )
       }
       return // Don't render the default label
@@ -4635,7 +4701,7 @@ fn render_svg_object(
       }
       if object_pass_active {
         append_object_appendix_icons(
-          diagram_hash, appendix_items, obj, box, config, theme,
+          svg, diagram_hash, appendix_items, obj, box, config, theme,
         )
       }
       return // Don't render the default label
@@ -4683,7 +4749,7 @@ fn render_svg_object(
       }
       if object_pass_active {
         append_object_appendix_icons(
-          diagram_hash, appendix_items, obj, box, config, theme,
+          svg, diagram_hash, appendix_items, obj, box, config, theme,
         )
       }
       return // Don't render the default label
@@ -5547,6 +5613,7 @@ fn render_svg_object(
       )
       svg.add(
         d2_text_element(
+          svg,
           label_x,
           label_baseline_y,
           label_text,
@@ -5569,7 +5636,7 @@ fn render_svg_object(
   }
   if object_pass_active {
     append_object_appendix_icons(
-      diagram_hash, appendix_items, obj, box, config, theme,
+      svg, diagram_hash, appendix_items, obj, box, config, theme,
     )
   }
 }
@@ -5626,7 +5693,7 @@ fn sql_table_constraint_abbr(child : Shape) -> String {
 
 ///|
 fn render_svg_sql_table(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   label : String,
   children : Array[Shape],
@@ -5748,6 +5815,7 @@ fn render_svg_sql_table(
       let header_text_y = header_center_y + header_dims.height / 4.0
       svg.add(
         d2_text_element(
+          svg,
           box.x + SQL_TABLE_HEADER_PADDING,
           header_text_y,
           label,
@@ -5773,6 +5841,7 @@ fn render_svg_sql_table(
         let col_name = get_short_name(child.id)
         svg.add(
           d2_text_element(
+            svg,
             name_x,
             text_y,
             col_name,
@@ -5788,6 +5857,7 @@ fn render_svg_sql_table(
         )
         svg.add(
           d2_text_element(
+            svg,
             type_x,
             text_y,
             child.label,
@@ -5804,6 +5874,7 @@ fn render_svg_sql_table(
         let constraint = sql_table_constraint_abbr(child)
         svg.add(
           d2_text_element(
+            svg,
             constraint_x,
             text_y,
             constraint,
@@ -5924,7 +5995,7 @@ fn class_member_from_shape(child : Shape) -> ClassMember {
 
 ///|
 fn render_svg_class(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   label : String,
   children : Array[Shape],
@@ -6048,6 +6119,7 @@ fn render_svg_class(
       header_text.write_string(">")
       header_text.write_string(@svg.escape_xml(label))
       header_text.write_string("</text>")
+      svg.features.insert(Font(MonoRegular))
       svg.add(header_text.to_string())
       let mut row_top = box.y + header_height
       for m in fields {
@@ -6056,6 +6128,7 @@ fn render_svg_class(
           base_font_size.to_double() / 4.0
         svg.add(
           d2_text_element(
+            svg,
             visibility_x,
             text_y,
             m.visibility,
@@ -6076,6 +6149,7 @@ fn render_svg_class(
         }
         svg.add(
           d2_text_element(
+            svg,
             name_x,
             text_y,
             m.name,
@@ -6091,6 +6165,7 @@ fn render_svg_class(
         )
         svg.add(
           d2_text_element(
+            svg,
             type_x,
             text_y,
             m.type_name,
@@ -6137,6 +6212,7 @@ fn render_svg_class(
           base_font_size.to_double() / 4.0
         svg.add(
           d2_text_element(
+            svg,
             visibility_x,
             text_y,
             m.visibility,
@@ -6157,6 +6233,7 @@ fn render_svg_class(
         }
         svg.add(
           d2_text_element(
+            svg,
             name_x,
             text_y,
             m.name,
@@ -6172,6 +6249,7 @@ fn render_svg_class(
         )
         svg.add(
           d2_text_element(
+            svg,
             type_x,
             text_y,
             m.type_name,
@@ -6193,7 +6271,7 @@ fn render_svg_class(
 
 ///|
 fn render_svg_code(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   label : String,
   language : String?,
@@ -6244,7 +6322,12 @@ fn render_svg_code(
         svg.open_group("translate(\{d2_fixed6(padding)} \{d2_fixed6(padding)})")
         for i, line in lines {
           let y_em = "\{d2_fixed6(1.0 + i.to_double() * 1.3)}em"
-          let raw = code_line_svg_raw(line, language, code_bg.0 == "dark-code")
+          let raw = code_line_svg_raw(
+            line,
+            language,
+            code_bg.0 == "dark-code",
+            svg~,
+          )
           let has_leading_whitespace = match char_at(line, 0) {
             Some(' ') | Some('\t') => true
             _ => false
@@ -6276,6 +6359,7 @@ fn render_svg_code(
             .attr("y", y_em)
             .raw(raw_with_newline)
             .build()
+          svg.features.insert(Font(MonoRegular))
           svg.add(text)
         }
         svg.close_group()
@@ -6352,15 +6436,20 @@ fn code_line_svg_raw(
   line : String,
   language : String?,
   is_dark : Bool,
+  svg? : SvgOutput,
 ) -> String {
   let normalized = code_language_from_tag(language)
   let sb = StringBuilder()
   for token in code_tokenize_line(line, normalized) {
+    let class_name = code_token_class(token.kind, is_dark)
+    if svg is Some(output) && class_name is Some(cls) {
+      output.record_text_classes(cls)
+    }
     code_write_span(
       sb,
       token.text,
       code_token_fill(token.kind, is_dark),
-      code_token_class(token.kind, is_dark),
+      class_name,
     )
   }
   sb.to_string()
@@ -8066,7 +8155,8 @@ fn split_lines(s : String) -> Array[String] {
 }
 
 ///|
-fn d2_shape_path(
+fn SvgOutput::add_shape_path(
+  self : SvgOutput,
   d : String,
   fill : String,
   stroke : String,
@@ -8076,7 +8166,11 @@ fn d2_shape_path(
   fill_class_token : String?,
   stroke_class_token : String?,
   stroke_dash~ : Double = 0.0,
-) -> String {
+) -> Unit {
+  if self.paths is Some(paths) {
+    paths.push(d)
+    return
+  }
   let classes = StringBuilder()
   let stroke_token = match stroke_class_token {
     Some(v) => Some(v)
@@ -8124,12 +8218,12 @@ fn d2_shape_path(
   }
   sb.write_string(" style=\"\{style.to_string()}\"")
   sb.write_string(" />")
-  sb.to_string()
+  self.add(sb.to_string())
 }
 
 ///|
 fn render_svg_cylinder(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8172,18 +8266,16 @@ fn render_svg_cylinder(
   current_y = d2_path_chop_precision(current_y - (h - arc_height * 2.0))
   outer.push("V \{d2_path_number(current_y)}")
   outer.push("Z")
-  svg.add(
-    d2_shape_path(
-      outer.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-      stroke_dash~,
-    ),
+  svg.add_shape_path(
+    outer.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
+    stroke_dash~,
   )
 
   let inner : Array[String] = []
@@ -8194,24 +8286,22 @@ fn render_svg_cylinder(
   inner.push(
     "C \{d2_path_number(x0 + w - w * multiplier)} \{d2_path_number(y0 + arc_height * 2.0)} \{d2_path_number(x0 + w)} \{d2_path_number(y0 + arc_height * 2.0)} \{d2_path_number(x0 + w)} \{d2_path_number(top_y)}",
   )
-  svg.add(
-    d2_shape_path(
-      inner.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-      stroke_dash~,
-    ),
+  svg.add_shape_path(
+    inner.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
+    stroke_dash~,
   )
 }
 
 ///|
 fn render_svg_octagon(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8240,7 +8330,7 @@ fn render_svg_octagon(
 
 ///|
 fn render_svg_diamond(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8333,23 +8423,21 @@ fn render_svg_diamond(
   )
   commands.push("Z")
 
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_hexagon(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8385,23 +8473,21 @@ fn render_svg_hexagon(
     "L \{d2_path_number(x0 + w * 0.75)} \{d2_path_number(y0 + h * 0.0)}",
   )
   commands.push("Z")
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_parallelogram(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8430,17 +8516,15 @@ fn render_svg_parallelogram(
     "L \{d2_path_number(box.x + 0.0)} \{d2_path_number(box.y + box.height)}",
   )
   commands.push("Z")
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
@@ -8465,7 +8549,7 @@ fn d2_path_number(value : Double) -> String {
 
 ///|
 fn render_svg_person(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8577,24 +8661,22 @@ fn render_svg_person(
 
   commands.push("Z")
 
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-      stroke_dash~,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
+    stroke_dash~,
   )
 }
 
 ///|
 fn render_svg_cloud(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8726,23 +8808,21 @@ fn render_svg_cloud(
   )
   commands.push("Z")
 
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_document(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8782,23 +8862,21 @@ fn render_svg_document(
     "C \{d2_path_number(x0 + sx * (1.0 / 3.0))} \{d2_path_number(y0 + sy * cp2_ratio)} \{d2_path_number(x0 + sx * (1.0 / 6.0))} \{d2_path_number(y0 + sy * cp2_ratio)} \{d2_path_number(x0 + sx * 0.0)} \{d2_path_number(y0 + sy * bottom_ratio)}",
   )
   commands.push("Z")
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_queue(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8836,17 +8914,15 @@ fn render_svg_queue(
     "C \{d2_path_number(x0)} \{d2_path_number(y0 + h * m)} \{d2_path_number(x0)} \{d2_path_number(y0)} \{d2_path_number(x0 + arc_w)} \{d2_path_number(y0)}",
   )
   outer.push("Z")
-  svg.add(
-    d2_shape_path(
-      outer.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    outer.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 
   let inner : Array[String] = []
@@ -8857,23 +8933,21 @@ fn render_svg_queue(
   inner.push(
     "C \{d2_path_number(x0 + w - 2.0 * arc_w)} \{d2_path_number(y0 + h - h * m)} \{d2_path_number(x0 + w - 2.0 * arc_w)} \{d2_path_number(y0 + h)} \{d2_path_number(x0 + w - arc_w)} \{d2_path_number(y0 + h)}",
   )
-  svg.add(
-    d2_shape_path(
-      inner.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    inner.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_stored_data(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8910,23 +8984,21 @@ fn render_svg_stored_data(
     "C \{d2_path_number(x0)} \{d2_path_number(y0 + h * m)} \{d2_path_number(x0 + wedge - wedge * m)} \{d2_path_number(y0)} \{d2_path_number(x0 + wedge)} \{d2_path_number(y0)}",
   )
   pb.push("Z")
-  svg.add(
-    d2_shape_path(
-      pb.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    pb.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_page(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -8967,17 +9039,15 @@ fn render_svg_page(
     "C \{d2_path_number(x0 + 0.0)} \{d2_path_number(y0 + 0.223857)} \{d2_path_number(x0 + 0.223857)} \{d2_path_number(y0 + 0.0)} \{d2_path_number(x0 + 0.5)} \{d2_path_number(y0 + 0.0)}",
   )
   outer.push("Z")
-  svg.add(
-    d2_shape_path(
-      outer.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    outer.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 
   let inner : Array[String] = []
@@ -9090,23 +9160,21 @@ fn render_svg_page(
     "C \{d2_path_number(x0 + (w - 1.0))} \{d2_path_number(y0 + (h - 0.43288))} \{d2_path_number(x0 + (w - 0.43279))} \{d2_path_number(y0 + h)} \{d2_path_number(x0 + (w - 1.08197))} \{d2_path_number(y0 + h)}",
   )
   inner.push("Z")
-  svg.add(
-    d2_shape_path(
-      inner.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    inner.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_package(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -9148,23 +9216,21 @@ fn render_svg_package(
     "L \{d2_path_number(box.x + 0.0)} \{d2_path_number(box.y + box.height)}",
   )
   commands.push("Z")
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_step(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -9194,23 +9260,21 @@ fn render_svg_step(
     "L \{d2_path_number(box.x + wedge)} \{d2_path_number(box.y + box.height / 2.0)}",
   )
   commands.push("Z")
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
 ///|
 fn render_svg_callout(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -9250,17 +9314,15 @@ fn render_svg_callout(
   current_x = d2_path_chop_precision(current_x - box.width)
   commands.push("H \{d2_path_number(current_x)}")
   commands.push("Z")
-  svg.add(
-    d2_shape_path(
-      commands.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-    ),
+  svg.add_shape_path(
+    commands.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
   )
 }
 
@@ -9276,7 +9338,7 @@ fn shifted_multiple_box(box : Box) -> Box {
 
 ///|
 fn render_svg_3d_rect(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   diagram_hash : String,
   obj_id : String,
   box : Box,
@@ -9718,7 +9780,7 @@ fn edge_icon_box(edge : Connection, stroke_width : Double) -> Box? {
 
 ///|
 fn render_edge_icon(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   edge : Connection,
   stroke_width : Double,
 ) -> Unit {
@@ -9839,7 +9901,7 @@ fn arrowhead_label_top_left(
 
 ///|
 fn render_edge_arrowhead_label(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   edge : Connection,
   text : String,
   is_dst : Bool,
@@ -9883,6 +9945,7 @@ fn render_edge_arrowhead_label(
       }
       svg.add(
         d2_text_element(
+          svg,
           x,
           y,
           text,
@@ -9901,7 +9964,7 @@ fn render_edge_arrowhead_label(
 
 ///|
 fn render_svg_edge(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   edge : Connection,
   repeat_index : Int32,
   shapes : Array[Shape],
@@ -9927,7 +9990,7 @@ fn render_svg_edge(
   for class_name in edge.classes {
     wrapper_classes.push(class_name)
   }
-  svg.add(d2_group_open(wrapper_classes.join(" "), style=wrapper_style))
+  svg.add(d2_group_open(svg, wrapper_classes.join(" "), style=wrapper_style))
   let use_sketch = sketch_enabled(edge.style.sketch, config) &&
     sketch_session is Some(_)
   // Get style values
@@ -10030,6 +10093,7 @@ fn render_svg_edge(
     render_edge_icon(svg, edge, stroke_width)
     svg.add(
       d2_connection_path_element(
+        svg,
         path_data,
         stroke,
         stroke_signature,
@@ -10076,6 +10140,7 @@ fn render_svg_edge(
             .attr("xlink:href", link)
             .raw(
               d2_text_element(
+                svg,
                 cx,
                 baseline_y,
                 edge.label,
@@ -10092,6 +10157,7 @@ fn render_svg_edge(
           }
           None =>
             d2_text_element(
+              svg,
               cx,
               baseline_y,
               edge.label,
@@ -10147,7 +10213,7 @@ fn render_svg_edge(
 ///|
 /// Render the two paths from upstream `shape_c4_person.go`.
 fn render_svg_c4_person(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   fill : String,
   stroke : String,
@@ -10203,18 +10269,16 @@ fn render_svg_c4_person(
   body.push(
     "C \{d2_path_number(p6x - kappa * corner)} \{p6y} \{d2_path_number(p6x - corner)} \{d2_path_number(p6y - kappa * corner)} \{p7x} \{p7y} Z",
   )
-  svg.add(
-    d2_shape_path(
-      body.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-      stroke_dash~,
-    ),
+  svg.add_shape_path(
+    body.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
+    stroke_dash~,
   )
   let cx = box.x + box.width / 2.0
   let cy = box.y + head_radius
@@ -10232,25 +10296,23 @@ fn render_svg_c4_person(
   head.push(
     "C \{d2_path_number(cx - head_radius)} \{d2_path_number(cy - kappa * head_radius)} \{d2_path_number(cx - kappa * head_radius)} \{d2_path_number(cy - head_radius)} \{d2_path_number(cx)} \{d2_path_number(cy - head_radius)}",
   )
-  svg.add(
-    d2_shape_path(
-      head.join(" "),
-      fill,
-      stroke,
-      stroke_width,
-      theme,
-      !use_css_theme_vars,
-      fill_class_token,
-      stroke_class_token,
-      stroke_dash~,
-    ),
+  svg.add_shape_path(
+    head.join(" "),
+    fill,
+    stroke,
+    stroke_width,
+    theme,
+    !use_css_theme_vars,
+    fill_class_token,
+    stroke_class_token,
+    stroke_dash~,
   )
 }
 
 ///|
 /// Render C4 Container shape - rounded rect with technology label
 fn render_svg_c4_container(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   label : String,
   fill : String,
@@ -10315,7 +10377,7 @@ fn default_edge_stroke_token(edge : Connection) -> String {
 ///|
 /// Render a sequence diagram note (uses page shape with folded corner)
 fn render_svg_sequence_note(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   box : Box,
   text : String,
   config : SvgConfig,
@@ -10353,7 +10415,7 @@ fn render_svg_sequence_note(
 ///|
 /// Render sequence diagram fragments (combined fragments like alt, opt, loop)
 fn render_svg_sequence_fragments(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   graph : Diagram,
   config : SvgConfig,
 ) -> Unit {
@@ -10367,7 +10429,7 @@ fn render_svg_sequence_fragments(
 ///|
 /// Render a single sequence diagram fragment
 fn render_svg_fragment(
-  svg : @svg.Svg,
+  svg : SvgOutput,
   fragment : SequenceFragmentLayout,
   bbox : Box,
   config : SvgConfig,
