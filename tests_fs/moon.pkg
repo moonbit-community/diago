@@ -10,8 +10,8 @@ import {
   "moonbit-community/diago/renderer_svg",
   "moonbit-community/diago/renderer_ascii",
   "moonbit-community/diago/renderer_unicode",
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
   "moonbitlang/core/string",
 } for "test"
 

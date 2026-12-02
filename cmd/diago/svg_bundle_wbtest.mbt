@@ -18,7 +18,7 @@ async test "bundle local image href to data uri" {
   remove_test_file(icon_path)
   let icon_svg =
     #|<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>
-  @fs.write_file(icon_path, icon_svg, create_mode=CreateOrTruncate)
+  @fs.write_text(icon_path, icon_svg, create_mode=CreateOrTruncate)
   let svg =
     #|<svg xmlns="http://www.w3.org/2000/svg"><image href=".diago_bundle_test_icon.svg" x="0" y="0" width="1" height="1"/></svg>
   let bundled = bundle_local_svg_images(svg, Some("."))
@@ -34,7 +34,7 @@ async test "bundle updates href and xlink:href together" {
   remove_test_file(icon_path)
   let icon_svg =
     #|<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>
-  @fs.write_file(icon_path, icon_svg, create_mode=CreateOrTruncate)
+  @fs.write_text(icon_path, icon_svg, create_mode=CreateOrTruncate)
   let svg =
     #|<svg xmlns="http://www.w3.org/2000/svg"><image href=".diago_bundle_test_icon_xlink.svg" xlink:href=".diago_bundle_test_icon_xlink.svg"/></svg>
   let bundled = bundle_local_svg_images(svg, Some("."))
@@ -62,7 +62,7 @@ async test "bundle local image resolves relative paths from base path" {
   remove_test_file(icon_path)
   remove_test_dir(dir)
   @fs.mkdir(dir)
-  @fs.write_file(icon_path, icon_svg, create_mode=CreateOrTruncate)
+  @fs.write_text(icon_path, icon_svg, create_mode=CreateOrTruncate)
   let svg =
     #|<svg xmlns="http://www.w3.org/2000/svg"><image href="./test_svg.svg"/></svg>
   let bundled = bundle_local_svg_images(svg, Some(dir))
@@ -159,23 +159,23 @@ async test "bundle remote image keeps svg and reports fetch errors" {
 async test "fetch remote image with async HTTP and redirects" {
   @async.with_task_group() <| group => {
     let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+    defer server.close()
     group.spawn_bg(no_wait=true) <| () => {
-      server.run_forever() <| ((request, _body, conn) => {
+      server.run_forever() <| ((request, conn) => {
         if request.path == "/redirect" {
           conn.send_response(302, "Found", extra_headers={
             "Location": "/icon.svg",
           })
         } else {
-          conn
-          ..send_response(200, "OK", extra_headers={
+          conn.send_response(200, "OK", extra_headers={
             "Content-Type": "image/svg+xml",
           })
-          .write(test_svg_payload)
+          conn.text.write(test_svg_payload)
         }
       })
     }
     let fetched = fetch_remote_image_bytes(
-      "http://127.0.0.1:\{server.addr.port()}/redirect",
+      "http://127.0.0.1:\{server.local_addr().port}/redirect",
     )
     match fetched {
       Ok((bytes, content_type)) => {
@@ -244,7 +244,7 @@ async fn remove_test_file(path : String) -> Unit {
 
 ///|
 async fn remove_test_dir(path : String) -> Unit {
-  @fs.rmdir(path) catch {
+  @fs.remove(path) catch {
     _ => ()
   }
 }

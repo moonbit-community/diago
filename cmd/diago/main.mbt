@@ -160,7 +160,7 @@ async fn write_compiled_output(
 
 ///|
 async fn write_output(path : String, content : String) -> Result[Unit, String] {
-  @fs.write_file(path, content, create_mode=CreateOrTruncate) catch {
+  @fs.write_text(path, content, create_mode=CreateOrTruncate) catch {
     error => return Err("Error writing file '\{path}': \{error}")
   }
   println("Written to \{path}")
@@ -246,7 +246,7 @@ async fn dump_input_for_file(
   out_dir : String,
   dump_engine : DumpInputEngine,
 ) -> Result[String, String] {
-  let source = @fs.read_file(input_path).text() catch {
+  let source = @fs.read_text(input_path) catch {
     error => return Err("Error reading file '\{input_path}': \{error}")
   }
   let resolver = @diago_fs.import_resolver(
@@ -312,7 +312,7 @@ async fn dump_input_for_file(
   }
   let output_name = replace_extension(basename_string(input_path), ".json")
   let out_path = @path.Path(out_dir).join(Path(output_name)).to_string()
-  @fs.write_file(
+  @fs.write_text(
     out_path,
     input_json.stringify(escape_slash=false),
     create_mode=CreateOrTruncate,

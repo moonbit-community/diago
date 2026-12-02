@@ -14,9 +14,9 @@
 
 ///|
 async test "official nested grid cross edge uses D2 logical boundary" {
-  let source = @fs.read_file(
+  let source = @fs.read_text(
     "testdata/d2-official/d2-docs/static/bespoke-d2/grid-nested-connections.d2",
-  ).text()
+  )
   let graph_input = compile_graph_no_layout(source).unwrap()
   let config = @engine_api.LayoutConfig::new()
   let dagre = @engine_api.layout_with_engine(
@@ -57,9 +57,9 @@ async test "official nested grid cross edge uses D2 logical boundary" {
 
 ///|
 async test "official grid padding preserves escaped IDs and glob classes" {
-  let source = @fs.read_file(
+  let source = @fs.read_text(
     "testdata/d2-official/d2-docs/static/d2/grid-padding-1.d2",
-  ).text()
+  )
   let graph = compile_graph_no_layout(source).unwrap()
   let service = graph
     .find_object("Kubernetes.system.Backend Node.ClusterIP\nService 1")
@@ -89,9 +89,9 @@ async test "official grid padding preserves escaped IDs and glob classes" {
 
 ///|
 async test "official class members preserve escaped visibility prefixes" {
-  let source = @fs.read_file(
+  let source = @fs.read_text(
     "testdata/d2-official/d2-docs/static/d2/classes-2.d2",
-  ).text()
+  )
   let graph = compile_graph_no_layout(source).unwrap()
   let parser = graph.find_object("D2 Parser").unwrap()
   assert_eq(parser.child_ids, [
@@ -103,9 +103,9 @@ async test "official class members preserve escaped visibility prefixes" {
 
 ///|
 async test "sequence connection identities omit nested group scopes" {
-  let source = @fs.read_file(
+  let source = @fs.read_text(
     "testdata/d2-official/d2-docs/static/d2/sequence-diagrams-scope.d2",
-  ).text()
+  )
   let graph = compile_graph_no_layout(source).unwrap()
   let group = graph.find_object("Office chatter.awkward small talk").unwrap()
   assert_true(group.classes.contains("__diago_sequence_group"))

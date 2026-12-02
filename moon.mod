@@ -7,7 +7,6 @@ import {
   "moonbit-community/cmark@0.4.17",
   "moonbit-community/elk@0.4.4",
   "moonbit-community/moon_dagre@0.3.2",
-  "moonbitlang/async@0.22.10",
 }
 
 readme = "README.mbt.md"

@@ -12,18 +12,18 @@ import {
   "moonbit-community/diago/themes",
   "moonbit-community/diago/formatter",
   "moonbitlang/x/codec/base64",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async/fs",
   "moonbitlang/x/path",
   "moonbitlang/core/argparse",
   "moonbitlang/core/buffer",
   "moonbitlang/core/env",
-  "moonbitlang/async",
-  "moonbitlang/async/http",
-  "moonbitlang/async/io",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/io",
 }
 
 import {
-  "moonbitlang/async/socket",
+  "moonbitlang/core/async/socket",
 } for "wbtest"
 
 pkgtype(kind: "executable")
