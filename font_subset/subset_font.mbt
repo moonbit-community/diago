@@ -1390,18 +1390,6 @@ fn sfnt_aligned_table_for_checksum(
 }
 
 ///|
-fn compress_zlib_default(data : Array[Byte]) -> Array[Byte]? {
-  let compressed = @moon_yazi.compress(
-    Bytes::from_array(data[:]),
-    Zlib,
-    Default,
-  ) catch {
-    _ => return None
-  }
-  Some(compressed)
-}
-
-///|
 pub fn sfnt_to_woff(in_buf : Bytes) -> Bytes? {
   let data = in_buf.to_array()
   let entries = match parse_sfnt_entries(data) {
@@ -1469,10 +1457,7 @@ pub fn sfnt_to_woff(in_buf : Bytes) -> Bytes? {
       write_u32_be_at(sfnt_data, 8, checksum_adjustment)
     }
 
-    let compressed = match compress_zlib_default(sfnt_data) {
-      Some(v) => v
-      None => return None
-    }
+    let compressed = @zlib.compress(Bytes::from_array(sfnt_data[:]))
     let use_compressed = compressed.length() < sfnt_data.length()
     let comp_length = if use_compressed {
       compressed.length()
