@@ -72,6 +72,9 @@ Editors can call `get_syntax_tokens` on every target to obtain error-tolerant
 Unicode code-point ranges for comments, strings, literals, keywords,
 identifiers, operators, and punctuation.
 
+SVG canvases are transparent by default. Set the root `style.fill` to
+choose a background, for example `style.fill: white`.
+
 ### Browser text measurement
 
 Use `CompileOptions::with_measurer` to supply text metrics for one compile

@@ -2283,7 +2283,12 @@ fn compute_root_canvas_metrics(
   base_width : Int32,
   base_height : Int32,
 ) -> RootCanvasMetrics {
-  let fill = style_color(graph.root.style.fill, "N7", theme, use_css_theme_vars)
+  let fill = style_color(
+    graph.root.style.fill,
+    "transparent",
+    theme,
+    use_css_theme_vars,
+  )
   let fill_pattern_class = match
     style_fill_pattern_key(graph.root.style.fill_pattern) {
     Some(pattern) => Some(pattern_overlay_class(pattern))

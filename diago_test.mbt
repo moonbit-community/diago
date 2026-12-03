@@ -21,6 +21,19 @@ test "compile default returns svg" {
 }
 
 ///|
+test "SVG canvas defaults to transparent and honors a root fill" {
+  for
+    (source, fill) in [
+      ("a -> b", "transparent"),
+      ("style.fill: white\na -> b", "white"),
+    ] {
+    let svg = @diago.compile(source)
+    let canvas = svg.split("<rect ").collect()[1].split(">").collect()[0]
+    assert_true(canvas.contains("fill=\"\{fill}\""), msg=canvas.to_owned())
+  }
+}
+
+///|
 test "compile uses the per-call measurer for layout and SVG rendering" {
   let source =
     #|a: Alpha
