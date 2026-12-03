@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Diago Canvas text measurement</title>
+<div id="diagram"></div>
+<script type="module">
+  import { compile_svg } from "/_build/js/release/build/examples/browser_canvas/browser_canvas.js";
+
+  const roles = [
+    "sans-regular", "sans-bold", "sans-semibold", "sans-italic",
+    "mono-regular", "mono-bold", "mono-italic",
+  ];
+  await Promise.all(roles.map(async (role) => {
+    // Each file is a different face, so each alias uses normal style and weight.
+    const face = new FontFace(`Diago Canvas ${role}`, `url(/_build/browser_fonts/${role}.ttf)`);
+    document.fonts.add(await face.load());
+  }));
+
+  const source = `client: Client
+client -> service: Request
+service: Service { style.bold: true }`;
+  document.querySelector("#diagram").innerHTML = compile_svg(source);
+</script>

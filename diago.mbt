@@ -106,6 +106,7 @@ pub struct CompileOptions {
   target_spec : String?
   layout_plugin : LayoutPlugin?
   route_plugin : RoutePlugin?
+  measurer : @fonts.Measurer?
   parse_options : ParseOptions
   theme_name : String?
   dark_theme_id : Int32?
@@ -129,6 +130,7 @@ pub fn CompileOptions::new() -> CompileOptions {
     target_spec: None,
     layout_plugin: None,
     route_plugin: None,
+    measurer: None,
     parse_options: ParseOptions::new(),
     theme_name: None,
     dark_theme_id: None,
@@ -281,6 +283,16 @@ pub fn CompileOptions::with_salt(
 }
 
 ///|
+/// Use host-provided text metrics for layout and SVG rendering in this call.
+/// Pass None to use the built-in metrics.
+pub fn CompileOptions::with_measurer(
+  self : CompileOptions,
+  measurer : @fonts.Measurer?,
+) -> CompileOptions {
+  { ..self, measurer, }
+}
+
+///|
 pub fn CompileOptions::with_omit_version(
   self : CompileOptions,
   omit_version : Bool?,
@@ -363,6 +375,7 @@ fn to_lib_diagram_options(options : CompileOptions) -> @lib.DiagramOptions {
     .with_direction(options.direction)
     .with_target_spec(options.target_spec)
     .with_theme_name(options.theme_name)
+    .with_measurer(options.measurer)
   match options.layout_plugin {
     Some(plugin) =>
       resolved = resolved.with_layout_plugin(
@@ -404,6 +417,7 @@ fn to_lib_render_options(options : CompileOptions) -> @lib.RenderOptions {
   .with_scale(options.scale)
   .with_no_xml_tag(options.no_xml_tag)
   .with_salt(options.salt)
+  .with_measurer(options.measurer)
   .with_omit_version(options.omit_version)
 }
 

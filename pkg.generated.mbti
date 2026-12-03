@@ -4,6 +4,7 @@ package "moonbit-community/diago"
 import {
   "moonbit-community/diago/diagram",
   "moonbit-community/diago/engine_api",
+  "moonbit-community/diago/fonts",
   "moonbit-community/diago/graph",
   "moonbit-community/diago/ir",
   "moonbit-community/diago/lexer",
@@ -53,6 +54,7 @@ pub struct CompileOptions {
   target_spec : String?
   layout_plugin : LayoutPlugin?
   route_plugin : RoutePlugin?
+  measurer : @fonts.Measurer?
   parse_options : ParseOptions
   theme_name : String?
   dark_theme_id : Int32?
@@ -73,6 +75,7 @@ pub fn CompileOptions::with_dark_theme_overrides(Self, @diagram.ThemeOverrides?)
 pub fn CompileOptions::with_direction(Self, @engine_api.Direction) -> Self
 pub fn CompileOptions::with_layout_engine(Self, LayoutEngine) -> Self
 pub fn CompileOptions::with_layout_plugin(Self, LayoutPlugin?) -> Self
+pub fn CompileOptions::with_measurer(Self, @fonts.Measurer?) -> Self
 pub fn CompileOptions::with_no_xml_tag(Self, Bool?) -> Self
 pub fn CompileOptions::with_omit_version(Self, Bool?) -> Self
 pub fn CompileOptions::with_output_mode(Self, OutputMode) -> Self

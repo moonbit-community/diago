@@ -5,6 +5,7 @@ import {
   "moonbit-community/diago/lexer",
   "moonbit-community/diago/diagram",
   "moonbit-community/diago/engine_api",
+  "moonbit-community/diago/fonts",
   "moonbit-community/diago/graph",
   "moonbit-community/diago/lib",
   "moonbitlang/core/debug",

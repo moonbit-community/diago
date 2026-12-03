@@ -72,6 +72,12 @@ Editors can call `get_syntax_tokens` on every target to obtain error-tolerant
 Unicode code-point ranges for comments, strings, literals, keywords,
 identifiers, operators, and punctuation.
 
+### Browser text measurement
+
+Use `CompileOptions::with_measurer` to supply text metrics for one compile
+call. The [optional Canvas adapter](fonts/canvas/README.md) includes a
+source-to-SVG example that loads matching fonts before layout.
+
 ### Lightweight packages
 
 Applications that only need text output can import
