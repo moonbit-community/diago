@@ -1,6 +1,6 @@
 name = "moonbit-community/diago"
 
-version = "0.4.6"
+version = "0.5.0"
 
 import {
   "moonbitlang/x@0.5.9",
