@@ -1,0 +1,5 @@
+import {
+  "moonbit-community/diago/fonts",
+}
+
+supported_targets = "js"

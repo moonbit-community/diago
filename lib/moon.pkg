@@ -4,6 +4,7 @@ import {
   "moonbit-community/diago/engine_dagre",
   "moonbit-community/diago/engine_elk",
   "moonbit-community/diago/engine_railway",
+  "moonbit-community/diago/fonts",
   "moonbit-community/diago/graph",
   "moonbit-community/diago/parser",
   "moonbit-community/diago/renderer_ascii",

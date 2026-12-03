@@ -44,6 +44,7 @@ pub struct DiagramOptions {
     @engine_api.Direction,
   ) -> Result[@graph.GraphInput, String])?
   route_plugin : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?
+  measurer : @fonts.Measurer?
 }
 
 ///|
@@ -55,6 +56,7 @@ pub fn DiagramOptions::new() -> DiagramOptions {
     theme_name: None,
     layout_plugin: None,
     route_plugin: None,
+    measurer: None,
   }
 }
 
@@ -111,6 +113,14 @@ pub fn DiagramOptions::with_route_plugin(
 }
 
 ///|
+pub fn DiagramOptions::with_measurer(
+  self : DiagramOptions,
+  measurer : @fonts.Measurer?,
+) -> DiagramOptions {
+  { ..self, measurer, }
+}
+
+///|
 pub struct RenderOptions {
   output_mode : OutputMode
   theme_name : String?
@@ -124,6 +134,7 @@ pub struct RenderOptions {
   no_xml_tag : Bool?
   salt : String?
   omit_version : Bool?
+  measurer : @fonts.Measurer?
 }
 
 ///|
@@ -141,6 +152,7 @@ pub fn RenderOptions::new() -> RenderOptions {
     no_xml_tag: None,
     salt: None,
     omit_version: None,
+    measurer: None,
   }
 }
 
@@ -241,6 +253,14 @@ pub fn RenderOptions::with_omit_version(
 }
 
 ///|
+pub fn RenderOptions::with_measurer(
+  self : RenderOptions,
+  measurer : @fonts.Measurer?,
+) -> RenderOptions {
+  { ..self, measurer, }
+}
+
+///|
 #derive(Eq, Debug)
 pub(all) enum LibError {
   LayoutError(String)
@@ -293,7 +313,7 @@ pub fn compile_diagram(
     }
     None => graph_input
   }
-  let config = @engine_api.LayoutConfig::new()
+  let config = @engine_api.LayoutConfig::new().with_measurer(options.measurer)
   let laid_out_graph = match options.layout_plugin {
     Some(plugin) =>
       match plugin(graph_input, config, options.direction) {
@@ -511,11 +531,13 @@ fn resolve_svg_config(
         None => false
       }
   }
-  resolved.with_render_options(
+  resolved
+  .with_render_options(
     effective_dark_theme_id, merged_theme_overrides, merged_dark_theme_overrides,
     effective_center, effective_sketch, effective_scale, effective_no_xml_tag, effective_salt,
     effective_omit_version,
   )
+  .with_measurer(options.measurer)
 }
 
 ///|

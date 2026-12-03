@@ -21,6 +21,34 @@ test "compile default returns svg" {
 }
 
 ///|
+test "compile uses the per-call measurer for layout and SVG rendering" {
+  let source =
+    #|a: Alpha
+    #|a -> b: Message
+    #|record: { shape: class; field: string }
+  let default_svg = @diago.compile(source)
+  let requests : Array[@fonts.MeasureRequest] = []
+  let measurer = @fonts.Measurer::new(fn(request) {
+    requests.push(request)
+    { width: 400.0, height: 80.0, }
+  })
+  let options = @diago.CompileOptions::new().with_measurer(Some(measurer))
+  let diagram = @diago.compile_diagram(source, options~)
+  assert_true(diagram.connections[0].label_box.unwrap().width >= 400.0)
+  let layout_requests = requests.length()
+  assert_true(layout_requests > 0)
+  requests.clear()
+  let svg = @diago.compile(source, options~)
+  assert_true(requests.length() > layout_requests)
+  assert_true(svg.contains("data:application/font-woff"))
+  assert_eq(@diago.compile(source), default_svg)
+  assert_eq(
+    @diago.compile(source, options=options.with_measurer(None)),
+    default_svg,
+  )
+}
+
+///|
 test "user root node keeps its identity and connections" {
   let source = "root: Entry { child }\nroot.child -> exit\nroot -> peer"
   for engine in [@diago.LayoutEngine::Dagre, Elk, Railway] {
