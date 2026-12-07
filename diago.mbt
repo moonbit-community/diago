@@ -274,10 +274,11 @@ pub fn parse(
   source : String,
   options~ : ParseOptions = ParseOptions::new(),
 ) -> @ir.Map raise DiagoError {
-  match
-    @compiler.compile_ir(source, options=to_compiler_parse_options(options)) {
-    Ok(ir_map) => ir_map
-    Err(err) => raise_diago_compiler_error(err)
+  @compiler.compile_ir_with_imports(
+    source,
+    import_resolver=options.import_resolver,
+  ) catch {
+    err => raise_diago_compiler_error(err)
   }
 }
 
@@ -286,29 +287,25 @@ pub fn compile_diagram(
   source : String,
   options~ : CompileOptions = CompileOptions::new(),
 ) -> @diagram.Diagram raise DiagoError {
-  let compiled = match
-    @compiler.compile_graph(
-      "diagram",
-      source,
-      options=to_compiler_parse_options(options.parse_options),
-    ) {
-    Ok(compiled) => compiled
-    Err(err) => raise_diago_compiler_error(err)
+  let compiled = @compiler.compile_graph_with_imports(
+    "diagram",
+    source,
+    import_resolver=options.parse_options.import_resolver,
+  ) catch {
+    err => raise_diago_compiler_error(err)
   }
-  match
-    @pipeline.compile_diagram(
-      compiled.graph_input(),
-      compiled.source_config(),
-      layout_engine=to_pipeline_layout_engine(options.layout_engine),
-      direction=options.direction,
-      target_spec=options.target_spec,
-      theme_name=options.theme_name,
-      layout_plugin=options.layout_plugin,
-      route_plugin=options.route_plugin,
-      measurer=options.measurer,
-    ) {
-    Ok(diagram) => diagram
-    Err(err) => raise_diago_lib_error(err)
+  @pipeline.compile_diagram(
+    compiled.graph_input(),
+    compiled.source_config(),
+    layout_engine=to_pipeline_layout_engine(options.layout_engine),
+    direction=options.direction,
+    target_spec=options.target_spec,
+    theme_name=options.theme_name,
+    layout_plugin=options.layout_plugin,
+    route_plugin=options.route_plugin,
+    measurer=options.measurer,
+  ) catch {
+    err => raise_diago_lib_error(err)
   }
 }
 
@@ -318,15 +315,9 @@ pub fn compile(
   options~ : CompileOptions = CompileOptions::new(),
 ) -> String raise DiagoError {
   let diagram = compile_diagram(source, options~)
-  match @lib.render(diagram, options=to_lib_render_options(options)) {
-    Ok(rendered) => rendered
-    Err(err) => raise_diago_lib_error(err)
+  @lib.render_output(diagram, options=to_lib_render_options(options)) catch {
+    err => raise_diago_lib_error(err)
   }
-}
-
-///|
-fn to_compiler_parse_options(options : ParseOptions) -> @compiler.ParseOptions {
-  @compiler.ParseOptions::new().with_import_resolver(options.import_resolver)
 }
 
 ///|

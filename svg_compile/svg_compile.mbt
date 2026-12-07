@@ -14,23 +14,22 @@ pub fn compile_svg(
   measurer~ : @fonts.Measurer? = None,
   import_resolver~ : @ir.ImportResolver? = None,
 ) -> String raise SvgCompileError {
-  let compiled = match
-    @compiler.compile_graph_with_imports("diagram", source, import_resolver~) {
-    Ok(compiled) => compiled
-    Err(error) => raise CompileError(error)
+  let compiled = @compiler.compile_graph_with_imports(
+    "diagram",
+    source,
+    import_resolver~,
+  ) catch {
+    error => raise CompileError(error)
   }
-  let diagram = match
-    @pipeline.compile_diagram(
+  try {
+    let diagram = @pipeline.compile_diagram(
       compiled.graph_input(),
       compiled.source_config(),
       measurer~,
-    ) {
-    Ok(diagram) => diagram
-    Err(error) => raise PipelineError(error)
-  }
-  let config = @pipeline.resolve_svg_config(diagram.config, measurer~)
-  match @pipeline.render_svg(diagram, config, fonts~) {
-    Ok(svg) => svg
-    Err(error) => raise PipelineError(error)
+    )
+    let config = @pipeline.resolve_svg_config(diagram.config, measurer~)
+    @pipeline.render_svg(diagram, config, fonts~)
+  } catch {
+    error => raise PipelineError(error)
   }
 }

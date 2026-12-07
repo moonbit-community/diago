@@ -85,7 +85,7 @@ try {
     const imports = probe.imports.map((path) =>
       `  "moonbit-community/diago${path ? `/${path}` : ""}",`).join("\n");
     await writeFile(resolve(workspace, name, "moon.pkg"),
-      `import {\n${imports}\n}\nsupported_targets = "all"\noptions(link: { "js": { "exports": ["render"], "format": "esm" }, "wasm": { "exports": ["render"] } })\n`);
+      `import {\n${imports}\n}\nsupported_targets = "all"\npkgtype(kind: "foreign_library")\noptions(link: { "js": { "exports": ["render"], "format": "esm" }, "wasm": { "exports": ["render"] } })\n`);
     await writeFile(resolve(workspace, name, "main.mbt"), `///|\n${probe.source}\n`);
   }
 

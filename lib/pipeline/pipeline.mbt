@@ -26,7 +26,7 @@ pub(all) enum LayoutEngine {
 
 ///|
 #derive(Eq, Debug)
-pub(all) enum LibError {
+pub(all) suberror LibError {
   LayoutError(String)
   RenderError(String)
   ConfigError(String)
@@ -45,21 +45,19 @@ pub fn compile_diagram(
   layout_plugin~ : LayoutPlugin? = None,
   route_plugin~ : RoutePlugin? = None,
   measurer~ : @fonts.Measurer? = None,
-) -> Result[@diagram.Diagram, LibError] {
+) -> @diagram.Diagram raise LibError {
   if graph_input.uses_latex_labels() {
-    return Err(UnsupportedFeature("LaTeX labels are not supported"))
+    raise UnsupportedFeature("LaTeX labels are not supported")
   }
   if graph_input.uses_sketch_styles() ||
     source_config
     .map(fn(config) { config.sketch.unwrap_or(false) })
     .unwrap_or(false) {
-    return Err(UnsupportedFeature("sketch rendering is not supported"))
+    raise UnsupportedFeature("sketch rendering is not supported")
   }
-  let effective_layout_engine = match
-    resolve_layout_engine(layout_engine, source_config) {
-    Ok(engine) => engine
-    Err(err) => return Err(err)
-  }
+  let effective_layout_engine = resolve_layout_engine(
+    layout_engine, source_config,
+  )
   let graph_input = match source_config {
     Some(source) => {
       let theme = match theme_name {
@@ -88,7 +86,7 @@ pub fn compile_diagram(
     Some(plugin) =>
       match plugin.run(graph_input, config, direction) {
         Ok(graph) => graph
-        Err(e) => return Err(LayoutError("Layout plugin error: \{e}"))
+        Err(e) => raise LayoutError("Layout plugin error: \{e}")
       }
     None =>
       match effective_layout_engine {
@@ -99,7 +97,7 @@ pub fn compile_diagram(
             config,
             direction,
           ) catch {
-            e => return Err(LayoutError(e.to_string()))
+            e => raise LayoutError(e.to_string())
           }
         Elk =>
           @engine_api.layout_with_engine(
@@ -108,7 +106,7 @@ pub fn compile_diagram(
             config,
             direction,
           ) catch {
-            e => return Err(LayoutError(e.to_string()))
+            e => raise LayoutError(e.to_string())
           }
         Railway =>
           @engine_api.layout_with_engine(
@@ -117,7 +115,7 @@ pub fn compile_diagram(
             config,
             direction,
           ) catch {
-            e => return Err(LayoutError(e.to_string()))
+            e => raise LayoutError(e.to_string())
           }
       }
   }
@@ -125,7 +123,7 @@ pub fn compile_diagram(
     Some(plugin) =>
       match plugin.run(laid_out_graph) {
         Ok(graph) => graph
-        Err(e) => return Err(LayoutError("Route plugin error: \{e}"))
+        Err(e) => raise LayoutError("Route plugin error: \{e}")
       }
     None => laid_out_graph
   }
@@ -138,17 +136,17 @@ pub fn render_svg(
   diagram : @diagram.Diagram,
   render_config : @renderer_svg_core.SvgConfig,
   fonts~ : @fonts.Resolver,
-) -> Result[String, LibError] {
+) -> String raise LibError {
   if diagram.shapes.is_empty() {
-    return Ok("")
+    return ""
   }
   let diagram = diagram.with_render_hash_config(
     render_config.theme_id,
     render_config.dark_theme_id,
     render_config.sketch,
   )
-  Ok(@renderer_svg_core.render(diagram, render_config, fonts~)) catch {
-    e => Err(RenderError(e.to_string()))
+  @renderer_svg_core.render(diagram, render_config, fonts~) catch {
+    e => raise RenderError(e.to_string())
   }
 }
 
@@ -156,26 +154,24 @@ pub fn render_svg(
 fn resolve_layout_engine(
   requested_layout_engine : LayoutEngine,
   source_config : @diagram.Config?,
-) -> Result[LayoutEngine, LibError] {
+) -> LayoutEngine raise LibError {
   if requested_layout_engine != Auto {
-    return Ok(requested_layout_engine)
+    return requested_layout_engine
   }
   match source_config {
     Some(config) =>
       match config.layout_engine {
         Some(layout_name) =>
           match parse_layout_engine_name(layout_name) {
-            Some(engine) => Ok(engine)
+            Some(engine) => engine
             None =>
-              Err(
-                ConfigError(
-                  "unsupported layout engine '\{layout_name}' from vars.d2-config.layout-engine. Expected dagre, elk, or railway.",
-                ),
+              raise ConfigError(
+                "unsupported layout engine '\{layout_name}' from vars.d2-config.layout-engine. Expected dagre, elk, or railway.",
               )
           }
-        None => Ok(Dagre)
+        None => Dagre
       }
-    None => Ok(Dagre)
+    None => Dagre
   }
 }
 
@@ -251,38 +247,35 @@ priv struct TargetSelection {
 fn select_target_board(
   diagram : @diagram.Diagram,
   target_spec : String?,
-) -> Result[@diagram.Diagram, LibError] {
+) -> @diagram.Diagram raise LibError {
   match target_spec {
-    None => Ok(diagram)
+    None => diagram
     Some(spec) => {
-      let selection = match parse_target_selection(spec) {
-        Ok(selection) => selection
-        Err(message) => return Err(TargetError(message))
-      }
+      let selection = parse_target_selection(spec)
       let target = if selection.path.length() == 0 {
         diagram
       } else {
         match diagram.get_board(selection.path) {
           Some(board) => board
-          None => return Err(TargetError("Target board not found: \{spec}"))
+          None => raise TargetError("Target board not found: \{spec}")
         }
       }
       if selection.no_children {
-        Ok(target.without_children())
+        target.without_children()
       } else {
-        Ok(target)
+        target
       }
     }
   }
 }
 
 ///|
-fn parse_target_selection(spec : String) -> Result[TargetSelection, String] {
+fn parse_target_selection(spec : String) -> TargetSelection raise LibError {
   if spec == "*" {
-    return Ok({ path: [], no_children: false, })
+    return { path: [], no_children: false, }
   }
   if spec.length() == 0 {
-    return Ok({ path: [], no_children: true, })
+    return { path: [], no_children: true, }
   }
   let no_children = !spec.has_suffix(".*")
   let target = if no_children {
@@ -291,10 +284,10 @@ fn parse_target_selection(spec : String) -> Result[TargetSelection, String] {
     spec[:spec.length() - 2].to_owned()
   }
   if target.length() == 0 {
-    return Ok({ path: [], no_children, })
+    return { path: [], no_children, }
   }
   match @parser.parse_key_path(target) {
-    Ok(key_path) => Ok({ path: key_path.to_strings(), no_children, })
-    Err(_) => Err("Invalid target: \{spec}")
+    Ok(key_path) => { path: key_path.to_strings(), no_children, }
+    Err(_) => raise TargetError("Invalid target: \{spec}")
   }
 }

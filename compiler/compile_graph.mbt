@@ -23,7 +23,7 @@ fn merge_theme_overrides(
 ///|
 fn compile_theme_overrides_map(
   overrides_map : @ir.Map,
-) -> Result[@diagram.ThemeOverrides?, CompileError] {
+) -> @diagram.ThemeOverrides? raise CompileError {
   let mut overrides = @diagram.ThemeOverrides::new()
   let errors : Array[String] = []
   for field in overrides_map.fields {
@@ -45,12 +45,12 @@ fn compile_theme_overrides_map(
     }
   }
   if !errors.is_empty() {
-    return Err(ConfigError(errors.join("; ")))
+    raise ConfigError(errors.join("; "))
   }
   if overrides.is_empty() {
-    Ok(None)
+    None
   } else {
-    Ok(Some(overrides))
+    Some(overrides)
   }
 }
 
@@ -195,22 +195,22 @@ fn graph_data_from_source_config(
 ///|
 fn extract_source_config(
   ir_map : @ir.Map,
-) -> Result[@diagram.Config?, CompileError] {
+) -> @diagram.Config? raise CompileError {
   let vars_map = match ir_map.get_field("vars") {
     Some(field) =>
       match field.map() {
         Some(map) => map
-        None => return Ok(None)
+        None => return None
       }
-    None => return Ok(None)
+    None => return None
   }
   let config_map = match vars_map.get_field("d2-config") {
     Some(field) =>
       match field.map() {
         Some(map) => map
-        None => return Ok(None)
+        None => return None
       }
-    None => return Ok(None)
+    None => return None
   }
   let mut sketch : Bool? = None
   let mut theme_id : Int32? = None
@@ -242,20 +242,14 @@ fn extract_source_config(
   }
   if config_map.get_field("theme-overrides") is Some(theme_overrides_field) {
     if theme_overrides_field.map() is Some(overrides_map) {
-      let overrides = match compile_theme_overrides_map(overrides_map) {
-        Ok(parsed) => parsed
-        Err(err) => return Err(err)
-      }
+      let overrides = compile_theme_overrides_map(overrides_map)
       theme_overrides = merge_theme_overrides(theme_overrides, overrides)
     }
   }
   if config_map.get_field("dark-theme-overrides")
     is Some(dark_theme_overrides_field) {
     if dark_theme_overrides_field.map() is Some(overrides_map) {
-      let overrides = match compile_theme_overrides_map(overrides_map) {
-        Ok(parsed) => parsed
-        Err(err) => return Err(err)
-      }
+      let overrides = compile_theme_overrides_map(overrides_map)
       dark_theme_overrides = merge_theme_overrides(
         dark_theme_overrides, overrides,
       )
@@ -305,12 +299,10 @@ fn extract_source_config(
       }
     }
   }
-  Ok(
-    Some(
-      @diagram.Config::from_parts(
-        sketch, theme_id, dark_theme_id, theme_overrides, dark_theme_overrides, pad,
-        center, layout_engine, scale, no_xml_tag, salt, omit_version, data,
-      ),
+  Some(
+    @diagram.Config::from_parts(
+      sketch, theme_id, dark_theme_id, theme_overrides, dark_theme_overrides, pad,
+      center, layout_engine, scale, no_xml_tag, salt, omit_version, data,
     ),
   )
 }

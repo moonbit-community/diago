@@ -13,17 +13,17 @@ import {
 // Values
 pub fn compile_graph(String, String, options? : ParseOptions) -> Result[CompileResult, CompileError]
 
-pub fn compile_graph_with_imports(String, String, import_resolver? : @ir.ImportResolver?) -> Result[CompileResult, CompileError]
+pub fn compile_graph_with_imports(String, String, import_resolver? : @ir.ImportResolver?) -> CompileResult raise CompileError
 
 pub fn compile_ir(String, options? : ParseOptions) -> Result[@ir.Map, CompileError]
+
+pub fn compile_ir_with_imports(String, import_resolver? : @ir.ImportResolver?) -> @ir.Map raise CompileError
 
 pub fn parse(String) -> (@ast.Map, @parser.ParseErrors)
 
 // Errors
-
-// Types and methods
 #derive(Eq, @debug.Debug)
-pub(all) enum CompileError {
+pub(all) suberror CompileError {
   ParseError(String)
   IOError(String)
   IrError(String)
@@ -37,6 +37,7 @@ pub fn CompileError::not_equal(Self, Self) -> Bool
 #deprecated
 pub fn CompileError::to_repr(Self) -> @debug.Repr
 
+// Types and methods
 pub struct CompileResult {
   ir_map : @ir.Map
   graph_input : @graph.GraphInput
