@@ -54,7 +54,15 @@ const probes = {
     source: `pub fn render(source : String, font_base_url : String, ttf : Bytes) -> String {
   let compiled = match @compiler.compile_graph("diagram", source) { Ok(value) => value; Err(error) => return "\\{Repr(error)}" }
   let graph = @engine_api.layout_with_engine(@engine_dagre.DagreEngine::new(), compiled.graph_input(), @engine_api.LayoutConfig::new(), Down) catch { error => return "\\{Repr(error)}" }
-  let fonts : @fonts.Resolver = fn(face) { if ttf.length() > 0 { Some(Ttf(ttf)) } else { Some(Url(font_base_url + face.name() + ".ttf")) } }
+  let fonts : @fonts.Resolver = fn(face) {
+    if ttf.length() > 0 {
+      Some(Ttf(ttf))
+    } else if font_base_url == "" {
+      Some(CssFamily(["system-ui", "sans-serif"]))
+    } else {
+      Some(Url(font_base_url + face.name() + ".ttf"))
+    }
+  }
   @renderer_svg_core.render(@diagram.from_graph(graph, compiled.source_config()), @renderer_svg_core.SvgConfig::new(), fonts~) catch { error => "\\{Repr(error)}" }
 }`,
   },
@@ -120,6 +128,9 @@ try {
     assert.match(svg, /url\("https:\/\/fonts\.example\.test\//);
     assert.doesNotMatch(svg, /data:application\/font-woff/);
   }
+  const cssSvg = renderers.external_svg.render("a -> b", "", new Uint8Array());
+  assert.match(cssSvg, /font-family: system-ui, sans-serif/);
+  assert.doesNotMatch(cssSvg, /@font-face/);
   const regular = fonts.find(({ name }) => name === "sans-regular").data;
   assert.match(renderers.external_svg.render("a: { style.bold: false }", "", regular),
     /data:application\/font-woff;base64,/);

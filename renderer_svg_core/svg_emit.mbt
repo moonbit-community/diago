@@ -370,6 +370,7 @@ fn d2_embed_fonts_styles(
   classes : @hashset.HashSet[String],
   corpus : String,
   fonts : @fonts.Resolver,
+  family_styles : Map[String, String],
 ) -> String raise @render_api.RenderError {
   let out = StringBuilder()
   fn write_font(
@@ -378,7 +379,26 @@ fn d2_embed_fonts_styles(
     selector : String,
   ) raise @render_api.RenderError {
     let family = "\{diagram_hash}-font-\{suffix}"
-    let url = resolve_font_data_url(fonts, face, corpus)
+    let url = match fonts(face) {
+      Some(CssFamily(names)) => {
+        let declaration = css_family_declaration(names, face)
+        family_styles[suffix] = declaration
+        if selector != "" {
+          out.write_string(
+            "\n.\{diagram_hash} .\{selector} {\n\t\{declaration}\n}",
+          )
+        }
+        return
+      }
+      Some(Ttf(data)) => d2_subset_font_data_url(data, corpus)
+      Some(Url(url)) => {
+        if url.is_empty() {
+          raise @render_api.render_failed("empty URL for font '\{face.name()}'")
+        }
+        css_string_content(url)
+      }
+      None => raise @render_api.render_failed("missing font '\{face.name()}'")
+    }
     if selector != "" {
       out.write_string(
         "\n.\{diagram_hash} .\{selector} {\n\tfont-family: \"\{family}\";\n}",
@@ -539,19 +559,71 @@ fn replace_all(text : String, old : String, new : String) -> String {
 }
 
 ///|
-fn d2_markdown_styles(diagram_hash : String) -> String {
-  let mut css = markdown_css_template
-  css = replace_all(css, ".md", ".\{diagram_hash} .md")
-  css = replace_all(css, "font-italic", "\{diagram_hash}-font-italic")
-  css = replace_all(css, "font-bold", "\{diagram_hash}-font-bold")
-  css = replace_all(css, "font-mono", "\{diagram_hash}-font-mono")
-  css = replace_all(css, "font-regular", "\{diagram_hash}-font-regular")
-  css = replace_all(css, "font-semibold", "\{diagram_hash}-font-semibold")
-  if !css.has_suffix("\n") {
-    css = css + "\n"
+fn d2_markdown_styles(
+  diagram_hash : String,
+  family_styles : Map[String, String],
+) -> String {
+  let template = replace_all(
+    markdown_css_template,
+    ".md",
+    ".\{diagram_hash} .md",
+  )
+  let css = StringBuilder()
+  for line in template.split("\n") {
+    if line.strip_prefix("  font-family: \"font-") is Some(rest) &&
+      rest.strip_suffix("\";") is Some(suffix) {
+      css.write_string("  ")
+      css.write_string(
+        family_styles
+        .get(suffix.to_owned())
+        .unwrap_or("font-family: \"\{diagram_hash}-font-\{suffix}\";"),
+      )
+    } else {
+      css.write_stringview(line)
+    }
+    css.write_char('\n')
+  }
+  let md = ".\{diagram_hash} .md"
+  let semibold = "h1, h2, h3, h4, h5, h6, dt, th"
+  if family_styles.contains("semibold") {
+    // Emphasis in a CSS-family heading uses its own weight, but nested
+    // strong emphasis still supplies bold in either nesting order.
+    let parent = "\{md} :is(\{semibold})"
+    css.write_string(
+      "\{parent} :is(em, dfn):not(:where(b *, strong *)) { font-weight: 400; }\n",
+    )
+    css.write_string("\{parent} :is(b, strong) { font-weight: bold; }\n")
+  }
+  let code = ":is(code, kbd, pre, samp)"
+  if family_styles.contains("mono") {
+    css.write_string(
+      "\{md} \{code} { font-weight: 400; font-style: normal; }\n",
+    )
+  } else {
+    // File-backed code needs a reset only below a CSS-family ancestor.
+    let parents : Array[String] = []
+    for
+      (role, selectors) in [
+        ("semibold", semibold),
+        ("bold", "b, strong"),
+        ("italic", "em, dfn"),
+      ] {
+      if family_styles.contains(role) {
+        parents.push(selectors)
+      }
+    }
+    if !parents.is_empty() {
+      let selectors = parents.join(", ")
+      css.write_string(
+        "\{md} :is(\{selectors}) \{code} { font-weight: 400; font-style: normal; }\n",
+      )
+    }
   }
   // Keep CSS bytes unescaped to match the reference markdown style emission.
-  @xml_emit.Element::new("style").attr("type", "text/css").raw(css).build()
+  @xml_emit.Element::new("style")
+  .attr("type", "text/css")
+  .raw(css.to_string())
+  .build()
 }
 
 ///|
@@ -2250,12 +2322,14 @@ fn emit_svg_document(
   for element in body[:background_count] {
     sb.write_string(element)
   }
+  let family_styles : Map[String, String] = Map([])
   sb.write_string(
     d2_embed_fonts_styles(
       assets.diagram_hash,
       svg.classes,
       graph.get_corpus(),
       fonts,
+      family_styles,
     ),
   )
   sb.write_string(
@@ -2269,7 +2343,7 @@ fn emit_svg_document(
     ),
   )
   if assets.has_markdown_shape {
-    sb.write_string(d2_markdown_styles(assets.diagram_hash))
+    sb.write_string(d2_markdown_styles(assets.diagram_hash, family_styles))
   }
   for style in assets.style_blocks {
     sb.write_string(cdata_style(style))

@@ -91,6 +91,8 @@ ELK. `text.compile_with_engine` accepts another layout engine explicitly. See
 
 For SVG with host-managed fonts, import
 `moonbit-community/diago/renderer_svg_core` and supply a `fonts.Resolver`.
+Use `fonts.Source::CssFamily(["system-ui", "sans-serif"])` to select host fonts
+by CSS family name. Pass matching font metrics for layout.
 `fonts.Source::Ttf` accepts loaded TrueType bytes and embeds a subset in the
 result. `fonts.Source::Url` references an externally hosted font. The core
 performs no filesystem or network I/O and contains no bundled TTF payloads.
