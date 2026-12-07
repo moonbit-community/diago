@@ -76,11 +76,19 @@ pub fn compile_ir(
   source : String,
   options~ : ParseOptions = ParseOptions::new(),
 ) -> Result[@ir.Map, CompileError] {
+  compile_ir_with_resolver(source, options.import_resolver)
+}
+
+///|
+fn compile_ir_with_resolver(
+  source : String,
+  import_resolver : @ir.ImportResolver?,
+) -> Result[@ir.Map, CompileError] {
   let (ast, errors) = parse(source)
   if !errors.is_empty() {
     return Err(ParseError("Parse errors: \{errors}"))
   }
-  let resolver = options.import_resolver.unwrap_or(
+  let resolver = import_resolver.unwrap_or(
     @ir.ImportResolver::new(fn(_) { None }),
   )
   Ok(@ir.compile_with_imports(ast, resolver)) catch {
@@ -94,7 +102,20 @@ pub fn compile_graph(
   source : String,
   options~ : ParseOptions = ParseOptions::new(),
 ) -> Result[CompileResult, CompileError] {
-  let ir_map = match compile_ir(source, options~) {
+  compile_graph_with_imports(
+    name,
+    source,
+    import_resolver=options.import_resolver,
+  )
+}
+
+///|
+pub fn compile_graph_with_imports(
+  name : String,
+  source : String,
+  import_resolver~ : @ir.ImportResolver? = None,
+) -> Result[CompileResult, CompileError] {
+  let ir_map = match compile_ir_with_resolver(source, import_resolver) {
     Ok(ir_map) => ir_map
     Err(err) => return Err(err)
   }

@@ -17,247 +17,11 @@
 
 ///|
 #derive(Debug, Eq)
-pub(all) enum OutputMode {
-  Svg
-  Ascii
-  Unicode
-}
-
-///|
-#derive(Debug, Eq)
 pub(all) enum LayoutEngine {
   Auto
   Dagre
   Elk
   Railway
-}
-
-///|
-pub struct DiagramOptions {
-  layout_engine : LayoutEngine
-  direction : @engine_api.Direction
-  target_spec : String?
-  theme_name : String?
-  layout_plugin : ((
-    @graph.GraphInput,
-    @engine_api.LayoutConfig,
-    @engine_api.Direction,
-  ) -> Result[@graph.GraphInput, String])?
-  route_plugin : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?
-  measurer : @fonts.Measurer?
-}
-
-///|
-pub fn DiagramOptions::new() -> DiagramOptions {
-  {
-    layout_engine: Auto,
-    direction: Down,
-    target_spec: None,
-    theme_name: None,
-    layout_plugin: None,
-    route_plugin: None,
-    measurer: None,
-  }
-}
-
-///|
-pub fn DiagramOptions::with_layout_engine(
-  self : DiagramOptions,
-  layout_engine : LayoutEngine,
-) -> DiagramOptions {
-  { ..self, layout_engine, }
-}
-
-///|
-pub fn DiagramOptions::with_direction(
-  self : DiagramOptions,
-  direction : @engine_api.Direction,
-) -> DiagramOptions {
-  { ..self, direction, }
-}
-
-///|
-pub fn DiagramOptions::with_target_spec(
-  self : DiagramOptions,
-  target_spec : String?,
-) -> DiagramOptions {
-  { ..self, target_spec, }
-}
-
-///|
-pub fn DiagramOptions::with_theme_name(
-  self : DiagramOptions,
-  theme_name : String?,
-) -> DiagramOptions {
-  { ..self, theme_name, }
-}
-
-///|
-pub fn DiagramOptions::with_layout_plugin(
-  self : DiagramOptions,
-  layout_plugin : ((
-    @graph.GraphInput,
-    @engine_api.LayoutConfig,
-    @engine_api.Direction,
-  ) -> Result[@graph.GraphInput, String])?,
-) -> DiagramOptions {
-  { ..self, layout_plugin, }
-}
-
-///|
-pub fn DiagramOptions::with_route_plugin(
-  self : DiagramOptions,
-  route_plugin : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?,
-) -> DiagramOptions {
-  { ..self, route_plugin, }
-}
-
-///|
-pub fn DiagramOptions::with_measurer(
-  self : DiagramOptions,
-  measurer : @fonts.Measurer?,
-) -> DiagramOptions {
-  { ..self, measurer, }
-}
-
-///|
-pub struct RenderOptions {
-  output_mode : OutputMode
-  theme_name : String?
-  dark_theme_id : Int32?
-  sketch : Bool?
-  pad : Double?
-  center : Bool?
-  theme_overrides : @diagram.ThemeOverrides?
-  dark_theme_overrides : @diagram.ThemeOverrides?
-  scale : Double?
-  no_xml_tag : Bool?
-  salt : String?
-  omit_version : Bool?
-  measurer : @fonts.Measurer?
-}
-
-///|
-pub fn RenderOptions::new() -> RenderOptions {
-  {
-    output_mode: Svg,
-    theme_name: None,
-    dark_theme_id: None,
-    sketch: None,
-    pad: None,
-    center: None,
-    theme_overrides: None,
-    dark_theme_overrides: None,
-    scale: None,
-    no_xml_tag: None,
-    salt: None,
-    omit_version: None,
-    measurer: None,
-  }
-}
-
-///|
-pub fn RenderOptions::with_output_mode(
-  self : RenderOptions,
-  output_mode : OutputMode,
-) -> RenderOptions {
-  { ..self, output_mode, }
-}
-
-///|
-pub fn RenderOptions::with_theme_name(
-  self : RenderOptions,
-  theme_name : String?,
-) -> RenderOptions {
-  { ..self, theme_name, }
-}
-
-///|
-pub fn RenderOptions::with_dark_theme_id(
-  self : RenderOptions,
-  dark_theme_id : Int32?,
-) -> RenderOptions {
-  { ..self, dark_theme_id, }
-}
-
-///|
-pub fn RenderOptions::with_sketch(
-  self : RenderOptions,
-  sketch : Bool?,
-) -> RenderOptions {
-  { ..self, sketch, }
-}
-
-///|
-pub fn RenderOptions::with_pad(
-  self : RenderOptions,
-  pad : Double?,
-) -> RenderOptions {
-  { ..self, pad, }
-}
-
-///|
-pub fn RenderOptions::with_center(
-  self : RenderOptions,
-  center : Bool?,
-) -> RenderOptions {
-  { ..self, center, }
-}
-
-///|
-pub fn RenderOptions::with_theme_overrides(
-  self : RenderOptions,
-  theme_overrides : @diagram.ThemeOverrides?,
-) -> RenderOptions {
-  { ..self, theme_overrides, }
-}
-
-///|
-pub fn RenderOptions::with_dark_theme_overrides(
-  self : RenderOptions,
-  dark_theme_overrides : @diagram.ThemeOverrides?,
-) -> RenderOptions {
-  { ..self, dark_theme_overrides, }
-}
-
-///|
-pub fn RenderOptions::with_scale(
-  self : RenderOptions,
-  scale : Double?,
-) -> RenderOptions {
-  { ..self, scale, }
-}
-
-///|
-pub fn RenderOptions::with_no_xml_tag(
-  self : RenderOptions,
-  no_xml_tag : Bool?,
-) -> RenderOptions {
-  { ..self, no_xml_tag, }
-}
-
-///|
-pub fn RenderOptions::with_salt(
-  self : RenderOptions,
-  salt : String?,
-) -> RenderOptions {
-  { ..self, salt, }
-}
-
-///|
-pub fn RenderOptions::with_omit_version(
-  self : RenderOptions,
-  omit_version : Bool?,
-) -> RenderOptions {
-  { ..self, omit_version, }
-}
-
-///|
-pub fn RenderOptions::with_measurer(
-  self : RenderOptions,
-  measurer : @fonts.Measurer?,
-) -> RenderOptions {
-  { ..self, measurer, }
 }
 
 ///|
@@ -274,7 +38,17 @@ pub(all) enum LibError {
 pub fn compile_diagram(
   graph_input : @graph.GraphInput,
   source_config : @diagram.Config?,
-  options~ : DiagramOptions = DiagramOptions::new(),
+  layout_engine~ : LayoutEngine = Auto,
+  direction~ : @engine_api.Direction = Down,
+  target_spec~ : String? = None,
+  theme_name~ : String? = None,
+  layout_plugin~ : ((
+    @graph.GraphInput,
+    @engine_api.LayoutConfig,
+    @engine_api.Direction,
+  ) -> Result[@graph.GraphInput, String])? = None,
+  route_plugin~ : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])? = None,
+  measurer~ : @fonts.Measurer? = None,
 ) -> Result[@diagram.Diagram, LibError] {
   if graph_input.uses_latex_labels() {
     return Err(UnsupportedFeature("LaTeX labels are not supported"))
@@ -286,13 +60,13 @@ pub fn compile_diagram(
     return Err(UnsupportedFeature("sketch rendering is not supported"))
   }
   let effective_layout_engine = match
-    resolve_layout_engine(options.layout_engine, source_config) {
+    resolve_layout_engine(layout_engine, source_config) {
     Ok(engine) => engine
     Err(err) => return Err(err)
   }
   let graph_input = match source_config {
     Some(source) => {
-      let theme = match options.theme_name {
+      let theme = match theme_name {
         Some(theme_name) => Some(@themes.get_theme_by_name(theme_name))
         None =>
           match source.theme_id {
@@ -313,10 +87,10 @@ pub fn compile_diagram(
     }
     None => graph_input
   }
-  let config = @engine_api.LayoutConfig::new().with_measurer(options.measurer)
-  let laid_out_graph = match options.layout_plugin {
+  let config = @engine_api.LayoutConfig::new().with_measurer(measurer)
+  let laid_out_graph = match layout_plugin {
     Some(plugin) =>
-      match plugin(graph_input, config, options.direction) {
+      match plugin(graph_input, config, direction) {
         Ok(graph) => graph
         Err(e) => return Err(LayoutError("Layout plugin error: \{e}"))
       }
@@ -327,7 +101,7 @@ pub fn compile_diagram(
             @engine_dagre.DagreEngine::new(),
             graph_input,
             config,
-            options.direction,
+            direction,
           ) catch {
             e => return Err(LayoutError(e.to_string()))
           }
@@ -336,7 +110,7 @@ pub fn compile_diagram(
             @engine_elk.ElkEngine::new(),
             graph_input,
             config,
-            options.direction,
+            direction,
           ) catch {
             e => return Err(LayoutError(e.to_string()))
           }
@@ -345,13 +119,13 @@ pub fn compile_diagram(
             @engine_railway.RailwayEngine::new(),
             graph_input,
             config,
-            options.direction,
+            direction,
           ) catch {
             e => return Err(LayoutError(e.to_string()))
           }
       }
   }
-  let routed_graph = match options.route_plugin {
+  let routed_graph = match route_plugin {
     Some(plugin) =>
       match plugin(laid_out_graph) {
         Ok(graph) => graph
@@ -360,19 +134,18 @@ pub fn compile_diagram(
     None => laid_out_graph
   }
   let diagram = @diagram.from_graph(routed_graph, source_config)
-  select_target_board(diagram, options.target_spec)
+  select_target_board(diagram, target_spec)
 }
 
 ///|
 pub fn render_svg(
   diagram : @diagram.Diagram,
+  render_config : @renderer_svg_core.SvgConfig,
   fonts~ : @fonts.Resolver,
-  options~ : RenderOptions = RenderOptions::new(),
 ) -> Result[String, LibError] {
   if diagram.shapes.is_empty() {
     return Ok("")
   }
-  let render_config = resolve_svg_config(options, diagram.config)
   let diagram = diagram.with_render_hash_config(
     render_config.theme_id,
     render_config.dark_theme_id,
@@ -422,121 +195,54 @@ fn parse_layout_engine_name(name : String) -> LayoutEngine? {
 }
 
 ///|
-fn resolve_svg_config(
-  options : RenderOptions,
+pub fn resolve_svg_config(
   source_config : @diagram.Config?,
+  theme_name~ : String? = None,
+  dark_theme_id~ : Int32? = None,
+  sketch~ : Bool? = None,
+  pad~ : Double? = None,
+  center~ : Bool? = None,
+  theme_overrides~ : @diagram.ThemeOverrides? = None,
+  dark_theme_overrides~ : @diagram.ThemeOverrides? = None,
+  scale~ : Double? = None,
+  no_xml_tag~ : Bool? = None,
+  salt~ : String? = None,
+  omit_version~ : Bool? = None,
+  measurer~ : @fonts.Measurer? = None,
 ) -> @renderer_svg_core.SvgConfig {
-  let source_theme_id = match source_config {
-    Some(config) => config.theme_id
-    None => None
+  let source = source_config.unwrap_or_else(() => @diagram.Config::new())
+  let mut resolved = match (theme_name, source.theme_id) {
+    (Some(name), _) => @renderer_svg_core.SvgConfig::with_theme_name(name)
+    (None, Some(id)) => @renderer_svg_core.SvgConfig::with_theme(id)
+    (None, None) => @renderer_svg_core.SvgConfig::new()
   }
-  let source_dark_theme_id = match source_config {
-    Some(config) => config.dark_theme_id
-    None => None
-  }
-  let effective_dark_theme_id = match options.dark_theme_id {
-    Some(v) => Some(v)
-    None => source_dark_theme_id
-  }
-  let effective_sketch = match options.sketch {
-    Some(v) => v
-    None =>
-      match source_config {
-        Some(config) => config.sketch.unwrap_or(false)
-        None => false
-      }
-  }
-  let mut resolved = match options.theme_name {
-    Some(name) => @renderer_svg_core.SvgConfig::with_theme_name(name)
-    None =>
-      match source_theme_id {
-        Some(theme_id) => @renderer_svg_core.SvgConfig::with_theme(theme_id)
-        None => @renderer_svg_core.SvgConfig::new()
-      }
-  }
-  let effective_pad = match options.pad {
-    Some(v) => Some(v)
-    None =>
-      match source_config {
-        Some(config) => config.pad
-        None => None
-      }
-  }
-  match effective_pad {
-    Some(pad_value) => resolved = resolved.with_padding(pad_value)
-    None => ()
-  }
-  let source_theme_overrides = match source_config {
-    Some(config) => config.theme_overrides
-    None => None
-  }
-  let source_dark_theme_overrides = match source_config {
-    Some(config) => config.dark_theme_overrides
-    None => None
-  }
-  let merged_theme_overrides = merge_theme_overrides(
-    source_theme_overrides,
-    options.theme_overrides,
-  )
-  let merged_dark_theme_overrides = merge_theme_overrides(
-    source_dark_theme_overrides,
-    options.dark_theme_overrides,
-  )
-  let effective_scale = match options.scale {
-    Some(v) => Some(v)
-    None =>
-      match source_config {
-        Some(config) => config.scale
-        None => None
-      }
-  }
-  let effective_center = match options.center {
-    Some(v) => v
-    None =>
-      match source_config {
-        Some(config) => config.center.unwrap_or(false)
-        None => false
-      }
-  }
-  let effective_no_xml_tag = match options.no_xml_tag {
-    Some(v) => v
-    None =>
-      match source_config {
-        Some(config) => config.no_xml_tag.unwrap_or(false)
-        None => false
-      }
-  }
-  let effective_salt = match options.salt {
-    Some(v) => Some(v)
-    None =>
-      match source_config {
-        Some(config) => config.salt
-        None => None
-      }
-  }
-  let effective_omit_version = match options.omit_version {
-    Some(v) => v
-    None =>
-      match source_config {
-        Some(config) => config.omit_version.unwrap_or(false)
-        None => false
-      }
+  if prefer_override(pad, source.pad) is Some(value) {
+    resolved = resolved.with_padding(value)
   }
   resolved
   .with_render_options(
-    effective_dark_theme_id, merged_theme_overrides, merged_dark_theme_overrides,
-    effective_center, effective_sketch, effective_scale, effective_no_xml_tag, effective_salt,
-    effective_omit_version,
+    prefer_override(dark_theme_id, source.dark_theme_id),
+    @diagram.merge_theme_overrides(source.theme_overrides, theme_overrides),
+    @diagram.merge_theme_overrides(
+      source.dark_theme_overrides,
+      dark_theme_overrides,
+    ),
+    center.unwrap_or(source.center.unwrap_or(false)),
+    sketch.unwrap_or(source.sketch.unwrap_or(false)),
+    prefer_override(scale, source.scale),
+    no_xml_tag.unwrap_or(source.no_xml_tag.unwrap_or(false)),
+    prefer_override(salt, source.salt),
+    omit_version.unwrap_or(source.omit_version.unwrap_or(false)),
   )
-  .with_measurer(options.measurer)
+  .with_measurer(measurer)
 }
 
 ///|
-fn merge_theme_overrides(
-  dst : @diagram.ThemeOverrides?,
-  src : @diagram.ThemeOverrides?,
-) -> @diagram.ThemeOverrides? {
-  @diagram.merge_theme_overrides(dst, src)
+fn[T] prefer_override(override_value : T?, source_value : T?) -> T? {
+  match override_value {
+    Some(_) => override_value
+    None => source_value
+  }
 }
 
 ///|

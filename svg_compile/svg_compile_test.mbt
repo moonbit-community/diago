@@ -45,3 +45,19 @@ test "compile_svg uses the supplied measurer in both layout and rendering" {
   assert_true(svg.contains("font-family: system-ui, sans-serif;"))
   assert_false(svg.contains("@font-face"))
 }
+
+///|
+test "compile_svg accepts a caller-provided import resolver" {
+  let import_resolver = @ir.ImportResolver::new(fn(path) {
+    match path {
+      "common" | "common.d2" => Some("a: Imported label")
+      _ => None
+    }
+  })
+  let svg = @svg_compile.compile_svg(
+    "group: @common",
+    fonts=fn(_) { Some(CssFamily(["sans-serif"])) },
+    import_resolver=Some(import_resolver),
+  )
+  assert_true(svg.contains("Imported label"))
+}

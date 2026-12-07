@@ -12,10 +12,10 @@ pub fn compile_svg(
   source : String,
   fonts~ : @fonts.Resolver,
   measurer~ : @fonts.Measurer? = None,
-  parse_options~ : @compiler.ParseOptions = @compiler.ParseOptions::new(),
+  import_resolver~ : @ir.ImportResolver? = None,
 ) -> String raise SvgCompileError {
   let compiled = match
-    @compiler.compile_graph("diagram", source, options=parse_options) {
+    @compiler.compile_graph_with_imports("diagram", source, import_resolver~) {
     Ok(compiled) => compiled
     Err(error) => raise CompileError(error)
   }
@@ -23,17 +23,13 @@ pub fn compile_svg(
     @pipeline.compile_diagram(
       compiled.graph_input(),
       compiled.source_config(),
-      options=@pipeline.DiagramOptions::new().with_measurer(measurer),
+      measurer~,
     ) {
     Ok(diagram) => diagram
     Err(error) => raise PipelineError(error)
   }
-  match
-    @pipeline.render_svg(
-      diagram,
-      fonts~,
-      options=@pipeline.RenderOptions::new().with_measurer(measurer),
-    ) {
+  let config = @pipeline.resolve_svg_config(diagram.config, measurer~)
+  match @pipeline.render_svg(diagram, config, fonts~) {
     Ok(svg) => svg
     Err(error) => raise PipelineError(error)
   }

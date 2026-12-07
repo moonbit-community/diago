@@ -27,11 +27,3 @@ pub extend LibError with Debug::{to_repr}
 ///|
 #deprecated
 pub extend LibError with Eq::{not_equal, equal}
-
-///|
-#deprecated
-pub extend OutputMode with Debug::{to_repr}
-
-///|
-#deprecated
-pub extend OutputMode with Eq::{not_equal, equal}
