@@ -61,3 +61,43 @@ test "compile_svg accepts a caller-provided import resolver" {
   )
   assert_true(svg.contains("Imported label"))
 }
+
+///|
+test "compile_svg preserves the compiler's theme override diagnostics" {
+  let source =
+    #|vars: {
+    #|  d2-config: {
+    #|    theme-overrides: {
+    #|      ZZ9: red
+    #|      B1: definitely-not-a-color
+    #|    }
+    #|  }
+    #|}
+    #|a -> b
+  let expected = match @compiler.compile_graph("diagram", source) {
+    Err(ConfigError(message)) => message
+    _ => fail("expected theme override diagnostics from compile_graph")
+  }
+  assert_true(expected.contains("\"ZZ9\" is not a valid theme code"))
+  assert_true(expected.contains("; expected \"B1\" to be a valid named color"))
+  try @svg_compile.compile_svg(source, fonts=fn(_) { None }) catch {
+    CompileError(ConfigError(message)) => assert_eq(message, expected)
+    _ => fail("expected the compiler's configuration error")
+  } noraise {
+    _ => fail("expected the compiler's configuration error")
+  }
+}
+
+///|
+test "compile_svg reports a pipeline error for an unsupported layout engine" {
+  let source =
+    #|vars.d2-config.layout-engine: unsupported
+    #|a -> b
+  try @svg_compile.compile_svg(source, fonts=fn(_) { None }) catch {
+    PipelineError(ConfigError(message)) =>
+      assert_true(message.contains("unsupported layout engine 'unsupported'"))
+    _ => fail("expected the pipeline's configuration error")
+  } noraise {
+    _ => fail("expected the pipeline's configuration error")
+  }
+}

@@ -36,7 +36,7 @@ pub fn ParseOptions::with_import_resolver(
 
 ///|
 #derive(Eq, Debug)
-pub(all) enum CompileError {
+pub(all) suberror CompileError {
   ParseError(String)
   IOError(String)
   IrError(String)
@@ -72,41 +72,49 @@ pub fn parse(source : String) -> (@ast.Map, @parser.ParseErrors) {
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn compile_ir(
   source : String,
   options~ : ParseOptions = ParseOptions::new(),
 ) -> Result[@ir.Map, CompileError] {
-  compile_ir_with_resolver(source, options.import_resolver)
+  Ok(compile_ir_with_imports(source, import_resolver=options.import_resolver)) catch {
+    err => Err(err)
+  }
 }
 
 ///|
-fn compile_ir_with_resolver(
+pub fn compile_ir_with_imports(
   source : String,
-  import_resolver : @ir.ImportResolver?,
-) -> Result[@ir.Map, CompileError] {
+  import_resolver~ : @ir.ImportResolver? = None,
+) -> @ir.Map raise CompileError {
   let (ast, errors) = parse(source)
   if !errors.is_empty() {
-    return Err(ParseError("Parse errors: \{errors}"))
+    raise ParseError("Parse errors: \{errors}")
   }
   let resolver = import_resolver.unwrap_or(
     @ir.ImportResolver::new(fn(_) { None }),
   )
-  Ok(@ir.compile_with_imports(ast, resolver)) catch {
-    e => Err(IrError(e.to_string()))
+  @ir.compile_with_imports(ast, resolver) catch {
+    e => raise IrError(e.to_string())
   }
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn compile_graph(
   name : String,
   source : String,
   options~ : ParseOptions = ParseOptions::new(),
 ) -> Result[CompileResult, CompileError] {
-  compile_graph_with_imports(
-    name,
-    source,
-    import_resolver=options.import_resolver,
-  )
+  Ok(
+    compile_graph_with_imports(
+      name,
+      source,
+      import_resolver=options.import_resolver,
+    ),
+  ) catch {
+    err => Err(err)
+  }
 }
 
 ///|
@@ -114,17 +122,11 @@ pub fn compile_graph_with_imports(
   name : String,
   source : String,
   import_resolver~ : @ir.ImportResolver? = None,
-) -> Result[CompileResult, CompileError] {
-  let ir_map = match compile_ir_with_resolver(source, import_resolver) {
-    Ok(ir_map) => ir_map
-    Err(err) => return Err(err)
-  }
-  let source_config = match extract_source_config(ir_map) {
-    Ok(config) => config
-    Err(err) => return Err(err)
-  }
+) -> CompileResult raise CompileError {
+  let ir_map = compile_ir_with_imports(source, import_resolver~)
+  let source_config = extract_source_config(ir_map)
   let base_graph_input = @exporter.to_graph(name, ir_map) catch {
-    e => return Err(GraphError(e.to_string()))
+    e => raise GraphError(e.to_string())
   }
   let graph_input = @graph.GraphInput::from_parts(
     base_graph_input.name,
@@ -142,5 +144,5 @@ pub fn compile_graph_with_imports(
     is_folder_only=base_graph_input.is_folder_only,
     data=graph_data_from_source_config(source_config),
   )
-  Ok({ ir_map, graph_input, source_config, })
+  { ir_map, graph_input, source_config, }
 }

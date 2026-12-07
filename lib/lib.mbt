@@ -252,31 +252,48 @@ pub fn RenderOptions::with_measurer(
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn compile_diagram(
   graph_input : @graph.GraphInput,
   source_config : @diagram.Config?,
   options~ : DiagramOptions = DiagramOptions::new(),
 ) -> Result[@diagram.Diagram, LibError] {
-  @pipeline.compile_diagram(
-    graph_input,
-    source_config,
-    layout_engine=options.layout_engine,
-    direction=options.direction,
-    target_spec=options.target_spec,
-    theme_name=options.theme_name,
-    layout_plugin=options.layout_plugin.map(@pipeline.LayoutPlugin::new),
-    route_plugin=options.route_plugin.map(@pipeline.RoutePlugin::new),
-    measurer=options.measurer,
-  )
+  Ok(
+    @pipeline.compile_diagram(
+      graph_input,
+      source_config,
+      layout_engine=options.layout_engine,
+      direction=options.direction,
+      target_spec=options.target_spec,
+      theme_name=options.theme_name,
+      layout_plugin=options.layout_plugin.map(@pipeline.LayoutPlugin::new),
+      route_plugin=options.route_plugin.map(@pipeline.RoutePlugin::new),
+      measurer=options.measurer,
+    ),
+  ) catch {
+    err => Err(err)
+  }
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn render(
   diagram : @diagram.Diagram,
   options~ : RenderOptions = RenderOptions::new(),
 ) -> Result[String, LibError] {
+  Ok(render_output(diagram, options~)) catch {
+    err => Err(err)
+  }
+}
+
+///|
+/// Render a diagram in the configured output format.
+pub fn render_output(
+  diagram : @diagram.Diagram,
+  options~ : RenderOptions = RenderOptions::new(),
+) -> String raise LibError {
   if options.sketch.unwrap_or(false) {
-    return Err(UnsupportedFeature("sketch rendering is not supported"))
+    raise UnsupportedFeature("sketch rendering is not supported")
   }
   match options.output_mode {
     Svg => {
@@ -297,8 +314,7 @@ pub fn render(
       )
       @pipeline.render_svg(diagram, config, fonts=@builtin_fonts.resolve)
     }
-    Ascii =>
-      Ok(@renderer_ascii.render(diagram, @renderer_ascii.AsciiConfig::new()))
-    Unicode => Ok(@renderer_unicode.render(diagram))
+    Ascii => @renderer_ascii.render(diagram, @renderer_ascii.AsciiConfig::new())
+    Unicode => @renderer_unicode.render(diagram)
   }
 }

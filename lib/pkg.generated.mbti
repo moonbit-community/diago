@@ -15,6 +15,8 @@ pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, options? : DiagramOp
 
 pub fn render(@diagram.Diagram, options? : RenderOptions) -> Result[String, @pipeline.LibError]
 
+pub fn render_output(@diagram.Diagram, options? : RenderOptions) -> String raise @pipeline.LibError
+
 // Errors
 
 // Types and methods
