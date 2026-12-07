@@ -572,18 +572,6 @@ fn d2_markdown_styles(
   for line in template.split("\n") {
     if line.strip_prefix("  font-family: \"font-") is Some(rest) &&
       rest.strip_suffix("\";") is Some(suffix) {
-      // A CSS-family heading or emphasis can pass its weight and style to
-      // children even when the child role uses a TTF or URL.
-      if !family_styles.is_empty() {
-        match suffix {
-          "mono" =>
-            css.write_string("  font-weight: 400; font-style: normal;\n")
-          "italic" => css.write_string("  font-weight: 400;\n")
-          "bold" =>
-            css.write_string("  font-weight: bold; font-style: normal;\n")
-          _ => ()
-        }
-      }
       css.write_string("  ")
       css.write_string(
         family_styles
@@ -594,6 +582,42 @@ fn d2_markdown_styles(
       css.write_stringview(line)
     }
     css.write_char('\n')
+  }
+  let md = ".\{diagram_hash} .md"
+  let semibold = "h1, h2, h3, h4, h5, h6, dt, th"
+  if family_styles.contains("semibold") {
+    // Emphasis in a CSS-family heading uses its own weight, but nested
+    // strong emphasis still supplies bold in either nesting order.
+    let parent = "\{md} :is(\{semibold})"
+    css.write_string(
+      "\{parent} :is(em, dfn):not(:where(b *, strong *)) { font-weight: 400; }\n",
+    )
+    css.write_string("\{parent} :is(b, strong) { font-weight: bold; }\n")
+  }
+  let code = ":is(code, kbd, pre, samp)"
+  if family_styles.contains("mono") {
+    css.write_string(
+      "\{md} \{code} { font-weight: 400; font-style: normal; }\n",
+    )
+  } else {
+    // File-backed code needs a reset only below a CSS-family ancestor.
+    let parents : Array[String] = []
+    for
+      (role, selectors) in [
+        ("semibold", semibold),
+        ("bold", "b, strong"),
+        ("italic", "em, dfn"),
+      ] {
+      if family_styles.contains(role) {
+        parents.push(selectors)
+      }
+    }
+    if !parents.is_empty() {
+      let selectors = parents.join(", ")
+      css.write_string(
+        "\{md} :is(\{selectors}) \{code} { font-weight: 400; font-style: normal; }\n",
+      )
+    }
   }
   // Keep CSS bytes unescaped to match the reference markdown style emission.
   @xml_emit.Element::new("style")

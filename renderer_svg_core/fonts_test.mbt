@@ -225,18 +225,44 @@ test "nested Markdown font roles set their own weight across font sources" {
         }
       },
     )
-    for
-      (selector, weight) in [
-        ("code,", "400"),
-        ("em,", "400"),
-        ("strong {", "bold"),
-      ] {
-      let (_, rule) = svg.split_once(" .md \{selector}").unwrap()
-      let (declarations, _) = rule.split_once("}").unwrap()
+    let code_rule = ":is(code, kbd, pre, samp) { font-weight: 400; font-style: normal; }"
+    if code_source is CssFamily(_) {
+      assert_true(svg.contains(" .md " + code_rule))
+    } else {
       assert_true(
-        declarations.contains("font-weight: \{weight};"),
-        msg=selector,
+        svg.contains(" .md :is(h1, h2, h3, h4, h5, h6, dt, th) " + code_rule),
       )
     }
   }
+}
+
+///|
+test "a CSS family for a JS comment preserves the Markdown stylesheet" {
+  let diagram = diagram_from_source(
+    (
+      #|body: |md
+      #|  ***Both***
+      #||
+      #|example: |js
+      #|  // comment
+      #||
+    ),
+  )
+  let config = @renderer_svg_core.SvgConfig::new()
+  let baseline = @bundled_svg.render(diagram, config)
+  let mixed = @renderer_svg_core.render(diagram, config, fonts=fn(face) {
+    match face {
+      MonoItalic => Some(CssFamily(["Comment Face"]))
+      _ => @builtin_fonts.resolve(face)
+    }
+  })
+  assert_true(
+    mixed.contains("font-family: \"Comment Face\";font-style: italic;"),
+  )
+  assert_true(mixed.contains("<em><strong>Both</strong></em>"))
+  fn markdown_sheet(svg : String) -> StringView {
+    let (_, styles) = svg.split_once("<style type=\"text/css\">.").unwrap()
+    styles.split_once("</style>").unwrap().0
+  }
+  assert_true(markdown_sheet(mixed) == markdown_sheet(baseline))
 }
