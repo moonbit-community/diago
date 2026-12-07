@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/diago/svg_compile"
+
+import {
+  "moonbit-community/diago/compiler",
+  "moonbit-community/diago/fonts",
+  "moonbit-community/diago/lib/pipeline",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compile_svg(String, fonts~ : (@fonts.Face) -> @fonts.Source?, measurer? : @fonts.Measurer?, parse_options? : @compiler.ParseOptions) -> String raise SvgCompileError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror SvgCompileError {
+  CompileError(@compiler.CompileError)
+  PipelineError(@pipeline.LibError)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits

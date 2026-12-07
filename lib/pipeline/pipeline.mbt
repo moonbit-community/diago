@@ -135,7 +135,6 @@ pub struct RenderOptions {
   salt : String?
   omit_version : Bool?
   measurer : @fonts.Measurer?
-  font_resolver : @fonts.Resolver?
 }
 
 ///|
@@ -154,7 +153,6 @@ pub fn RenderOptions::new() -> RenderOptions {
     salt: None,
     omit_version: None,
     measurer: None,
-    font_resolver: None,
   }
 }
 
@@ -263,14 +261,6 @@ pub fn RenderOptions::with_measurer(
 }
 
 ///|
-pub fn RenderOptions::with_font_resolver(
-  self : RenderOptions,
-  font_resolver : @fonts.Resolver?,
-) -> RenderOptions {
-  { ..self, font_resolver, }
-}
-
-///|
 #derive(Eq, Debug)
 pub(all) enum LibError {
   LayoutError(String)
@@ -374,39 +364,22 @@ pub fn compile_diagram(
 }
 
 ///|
-pub fn render(
+pub fn render_svg(
   diagram : @diagram.Diagram,
+  fonts~ : @fonts.Resolver,
   options~ : RenderOptions = RenderOptions::new(),
 ) -> Result[String, LibError] {
-  if options.sketch.unwrap_or(false) {
-    return Err(UnsupportedFeature("sketch rendering is not supported"))
+  if diagram.shapes.is_empty() {
+    return Ok("")
   }
-  match options.output_mode {
-    Svg => {
-      if diagram.shapes.is_empty() {
-        return Ok("")
-      }
-      let render_config = resolve_svg_config(options, diagram.config)
-      let diagram = diagram.with_render_hash_config(
-        render_config.theme_id,
-        render_config.dark_theme_id,
-        render_config.sketch,
-      )
-      try {
-        match options.font_resolver {
-          Some(fonts) =>
-            @renderer_svg_core.render(diagram, render_config, fonts~)
-          None => @renderer_svg.render(diagram, render_config)
-        }
-      } catch {
-        e => Err(RenderError(e.to_string()))
-      } noraise {
-        svg => Ok(svg)
-      }
-    }
-    Ascii =>
-      Ok(@renderer_ascii.render(diagram, @renderer_ascii.AsciiConfig::new()))
-    Unicode => Ok(@renderer_unicode.render(diagram))
+  let render_config = resolve_svg_config(options, diagram.config)
+  let diagram = diagram.with_render_hash_config(
+    render_config.theme_id,
+    render_config.dark_theme_id,
+    render_config.sketch,
+  )
+  Ok(@renderer_svg_core.render(diagram, render_config, fonts~)) catch {
+    e => Err(RenderError(e.to_string()))
   }
 }
 
@@ -452,7 +425,7 @@ fn parse_layout_engine_name(name : String) -> LayoutEngine? {
 fn resolve_svg_config(
   options : RenderOptions,
   source_config : @diagram.Config?,
-) -> @renderer_svg.SvgConfig {
+) -> @renderer_svg_core.SvgConfig {
   let source_theme_id = match source_config {
     Some(config) => config.theme_id
     None => None
@@ -474,11 +447,11 @@ fn resolve_svg_config(
       }
   }
   let mut resolved = match options.theme_name {
-    Some(name) => @renderer_svg.SvgConfig::with_theme_name(name)
+    Some(name) => @renderer_svg_core.SvgConfig::with_theme_name(name)
     None =>
       match source_theme_id {
-        Some(theme_id) => @renderer_svg.SvgConfig::with_theme(theme_id)
-        None => @renderer_svg.SvgConfig::new()
+        Some(theme_id) => @renderer_svg_core.SvgConfig::with_theme(theme_id)
+        None => @renderer_svg_core.SvgConfig::new()
       }
   }
   let effective_pad = match options.pad {

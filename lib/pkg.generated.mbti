@@ -3,112 +3,28 @@ package "moonbit-community/diago/lib"
 
 import {
   "moonbit-community/diago/diagram",
-  "moonbit-community/diago/engine_api",
-  "moonbit-community/diago/fonts",
   "moonbit-community/diago/graph",
-  "moonbitlang/core/debug",
+  "moonbit-community/diago/lib/pipeline",
 }
 
 // Values
-pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, options? : DiagramOptions) -> Result[@diagram.Diagram, LibError]
+pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, options? : @pipeline.DiagramOptions) -> Result[@diagram.Diagram, @pipeline.LibError]
 
-pub fn render(@diagram.Diagram, options? : RenderOptions) -> Result[String, LibError]
+pub fn render(@diagram.Diagram, options? : @pipeline.RenderOptions) -> Result[String, @pipeline.LibError]
 
 // Errors
 
 // Types and methods
-pub struct DiagramOptions {
-  layout_engine : LayoutEngine
-  direction : @engine_api.Direction
-  target_spec : String?
-  theme_name : String?
-  layout_plugin : ((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])?
-  route_plugin : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?
-  measurer : @fonts.Measurer?
-}
-pub fn DiagramOptions::new() -> Self
-pub fn DiagramOptions::with_direction(Self, @engine_api.Direction) -> Self
-pub fn DiagramOptions::with_layout_engine(Self, LayoutEngine) -> Self
-pub fn DiagramOptions::with_layout_plugin(Self, ((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])?) -> Self
-pub fn DiagramOptions::with_measurer(Self, @fonts.Measurer?) -> Self
-pub fn DiagramOptions::with_route_plugin(Self, ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?) -> Self
-pub fn DiagramOptions::with_target_spec(Self, String?) -> Self
-pub fn DiagramOptions::with_theme_name(Self, String?) -> Self
-
-#derive(Eq, @debug.Debug)
-pub(all) enum LayoutEngine {
-  Auto
-  Dagre
-  Elk
-  Railway
-}
-#deprecated
-pub fn LayoutEngine::equal(Self, Self) -> Bool
-#deprecated
-pub fn LayoutEngine::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn LayoutEngine::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum LibError {
-  LayoutError(String)
-  RenderError(String)
-  ConfigError(String)
-  TargetError(String)
-  UnsupportedFeature(String)
-}
-#deprecated
-pub fn LibError::equal(Self, Self) -> Bool
-#deprecated
-pub fn LibError::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn LibError::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum OutputMode {
-  Svg
-  Ascii
-  Unicode
-}
-#deprecated
-pub fn OutputMode::equal(Self, Self) -> Bool
-#deprecated
-pub fn OutputMode::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn OutputMode::to_repr(Self) -> @debug.Repr
-
-pub struct RenderOptions {
-  output_mode : OutputMode
-  theme_name : String?
-  dark_theme_id : Int32?
-  sketch : Bool?
-  pad : Double?
-  center : Bool?
-  theme_overrides : @diagram.ThemeOverrides?
-  dark_theme_overrides : @diagram.ThemeOverrides?
-  scale : Double?
-  no_xml_tag : Bool?
-  salt : String?
-  omit_version : Bool?
-  measurer : @fonts.Measurer?
-  font_resolver : ((@fonts.Face) -> @fonts.Source?)?
-}
-pub fn RenderOptions::new() -> Self
-pub fn RenderOptions::with_center(Self, Bool?) -> Self
-pub fn RenderOptions::with_dark_theme_id(Self, Int32?) -> Self
-pub fn RenderOptions::with_dark_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self
-pub fn RenderOptions::with_font_resolver(Self, ((@fonts.Face) -> @fonts.Source?)?) -> Self
-pub fn RenderOptions::with_measurer(Self, @fonts.Measurer?) -> Self
-pub fn RenderOptions::with_no_xml_tag(Self, Bool?) -> Self
-pub fn RenderOptions::with_omit_version(Self, Bool?) -> Self
-pub fn RenderOptions::with_output_mode(Self, OutputMode) -> Self
-pub fn RenderOptions::with_pad(Self, Double?) -> Self
-pub fn RenderOptions::with_salt(Self, String?) -> Self
-pub fn RenderOptions::with_scale(Self, Double?) -> Self
-pub fn RenderOptions::with_sketch(Self, Bool?) -> Self
-pub fn RenderOptions::with_theme_name(Self, String?) -> Self
-pub fn RenderOptions::with_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self
 
 // Type aliases
+pub using @pipeline {type DiagramOptions}
+
+pub using @pipeline {type LayoutEngine}
+
+pub using @pipeline {type LibError}
+
+pub using @pipeline {type OutputMode}
+
+pub using @pipeline {type RenderOptions}
 
 // Traits

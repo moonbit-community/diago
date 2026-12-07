@@ -50,18 +50,10 @@ test "compile uses the per-call measurer for layout and SVG rendering" {
   assert_true(diagram.connections[0].label_box.unwrap().width >= 400.0)
   let layout_requests = requests.length()
   assert_true(layout_requests > 0)
-  let font_resolver : @fonts.Resolver = fn(_) {
-    Some(CssFamily(["sans-serif"]))
-  }
-  for resolver in [None, Some(font_resolver)] {
-    requests.clear()
-    let svg = @diago.compile(
-      source,
-      options=options.with_font_resolver(resolver),
-    )
-    assert_true(requests.length() > layout_requests)
-    assert_eq(svg.contains("data:application/font-woff"), resolver is None)
-  }
+  requests.clear()
+  let svg = @diago.compile(source, options~)
+  assert_true(requests.length() > layout_requests)
+  assert_true(svg.contains("data:application/font-woff"))
   assert_eq(@diago.compile(source), default_svg)
   assert_eq(
     @diago.compile(source, options=options.with_measurer(None)),

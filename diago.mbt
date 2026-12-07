@@ -107,7 +107,6 @@ pub struct CompileOptions {
   layout_plugin : LayoutPlugin?
   route_plugin : RoutePlugin?
   measurer : @fonts.Measurer?
-  font_resolver : @fonts.Resolver?
   parse_options : ParseOptions
   theme_name : String?
   dark_theme_id : Int32?
@@ -132,7 +131,6 @@ pub fn CompileOptions::new() -> CompileOptions {
     layout_plugin: None,
     route_plugin: None,
     measurer: None,
-    font_resolver: None,
     parse_options: ParseOptions::new(),
     theme_name: None,
     dark_theme_id: None,
@@ -295,16 +293,6 @@ pub fn CompileOptions::with_measurer(
 }
 
 ///|
-/// Use caller-provided SVG font sources for this compile call.
-/// Pass None to use the built-in fonts.
-pub fn CompileOptions::with_font_resolver(
-  self : CompileOptions,
-  font_resolver : @fonts.Resolver?,
-) -> CompileOptions {
-  { ..self, font_resolver, }
-}
-
-///|
 pub fn CompileOptions::with_omit_version(
   self : CompileOptions,
   omit_version : Bool?,
@@ -430,7 +418,6 @@ fn to_lib_render_options(options : CompileOptions) -> @lib.RenderOptions {
   .with_no_xml_tag(options.no_xml_tag)
   .with_salt(options.salt)
   .with_measurer(options.measurer)
-  .with_font_resolver(options.font_resolver)
   .with_omit_version(options.omit_version)
 }
 

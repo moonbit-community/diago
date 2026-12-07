@@ -1,0 +1,12 @@
+import {
+  "moonbit-community/diago/compiler",
+  "moonbit-community/diago/fonts",
+  "moonbit-community/diago/lib/pipeline",
+}
+
+import {
+  "moonbit-community/diago",
+  "moonbit-community/diago/fonts/builtin" @builtin_fonts,
+} for "test"
+
+supported_targets = "all"
