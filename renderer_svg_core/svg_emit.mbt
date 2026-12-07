@@ -563,19 +563,31 @@ fn d2_markdown_styles(
   diagram_hash : String,
   family_styles : Map[String, String],
 ) -> String {
-  let mut css = markdown_css_template
-  css = replace_all(css, ".md", ".\{diagram_hash} .md")
-  for suffix in ["italic", "bold", "mono", "regular", "semibold"] {
-    let declaration = family_styles
-      .get(suffix)
-      .unwrap_or("font-family: \"\{diagram_hash}-font-\{suffix}\";")
-    css = replace_all(css, "font-family: \"font-\{suffix}\";", declaration)
-  }
-  if !css.has_suffix("\n") {
-    css = css + "\n"
+  let template = replace_all(
+    markdown_css_template,
+    ".md",
+    ".\{diagram_hash} .md",
+  )
+  let css = StringBuilder()
+  for line in template.split("\n") {
+    if line.strip_prefix("  font-family: \"font-") is Some(rest) &&
+      rest.strip_suffix("\";") is Some(suffix) {
+      css.write_string("  ")
+      css.write_string(
+        family_styles
+        .get(suffix.to_owned())
+        .unwrap_or("font-family: \"\{diagram_hash}-font-\{suffix}\";"),
+      )
+    } else {
+      css.write_stringview(line)
+    }
+    css.write_char('\n')
   }
   // Keep CSS bytes unescaped to match the reference markdown style emission.
-  @xml_emit.Element::new("style").attr("type", "text/css").raw(css).build()
+  @xml_emit.Element::new("style")
+  .attr("type", "text/css")
+  .raw(css.to_string())
+  .build()
 }
 
 ///|

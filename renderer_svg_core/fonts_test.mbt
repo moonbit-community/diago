@@ -173,3 +173,27 @@ test "CSS family names remain single CSS strings in XML and can mix with URL rol
   )
   assert_true(svg.contains("url(\"https://example.test/bold.woff2\")"))
 }
+
+///|
+test "Markdown preserves a body font named after the heading placeholder" {
+  let diagram = diagram_from_source("body: |md\n  # Heading\n  Paragraph\n|")
+  let svg = @renderer_svg_core.render(
+    diagram,
+    @renderer_svg_core.SvgConfig::new(),
+    fonts=fn(face) {
+      match face {
+        SansRegular => Some(CssFamily(["font-semibold"]))
+        SansSemibold => Some(CssFamily(["Heading Face"]))
+        _ => None
+      }
+    },
+  )
+  assert_true(
+    svg.contains("font-family: \"font-semibold\";\n  font-size: 16px;"),
+  )
+  assert_true(
+    svg.contains(
+      "line-height: 1.25;\n  font-family: \"Heading Face\";font-weight: 600;",
+    ),
+  )
+}
