@@ -135,6 +135,7 @@ pub struct RenderOptions {
   salt : String?
   omit_version : Bool?
   measurer : @fonts.Measurer?
+  font_resolver : @fonts.Resolver?
 }
 
 ///|
@@ -153,6 +154,7 @@ pub fn RenderOptions::new() -> RenderOptions {
     salt: None,
     omit_version: None,
     measurer: None,
+    font_resolver: None,
   }
 }
 
@@ -258,6 +260,14 @@ pub fn RenderOptions::with_measurer(
   measurer : @fonts.Measurer?,
 ) -> RenderOptions {
   { ..self, measurer, }
+}
+
+///|
+pub fn RenderOptions::with_font_resolver(
+  self : RenderOptions,
+  font_resolver : @fonts.Resolver?,
+) -> RenderOptions {
+  { ..self, font_resolver, }
 }
 
 ///|
@@ -382,8 +392,16 @@ pub fn render(
         render_config.dark_theme_id,
         render_config.sketch,
       )
-      Ok(@renderer_svg.render(diagram, render_config)) catch {
+      try {
+        match options.font_resolver {
+          Some(fonts) =>
+            @renderer_svg_core.render(diagram, render_config, fonts~)
+          None => @renderer_svg.render(diagram, render_config)
+        }
+      } catch {
         e => Err(RenderError(e.to_string()))
+      } noraise {
+        svg => Ok(svg)
       }
     }
     Ascii =>

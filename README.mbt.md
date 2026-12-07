@@ -81,6 +81,30 @@ Use `CompileOptions::with_measurer` to supply text metrics for one compile
 call. The [optional Canvas adapter](fonts/canvas/README.md) includes a
 source-to-SVG example that loads matching fonts before layout.
 
+### Custom SVG font sources
+
+Use `CompileOptions::with_font_resolver` to choose the SVG font source for
+each face in a compile call. The resolver can return `CssFamily`, `Url`, or
+`Ttf`. Pair it with `with_measurer` when the replacement fonts require
+different text metrics. Omitting the resolver uses the bundled fonts.
+
+```moonbit check
+///|
+test {
+  let fonts : @fonts.Resolver = fn(face) {
+    match face {
+      MonoRegular | MonoBold | MonoItalic =>
+        Some(CssFamily(["ui-monospace", "monospace"]))
+      _ => Some(CssFamily(["system-ui", "sans-serif"]))
+    }
+  }
+  let options = @diago.CompileOptions::new().with_font_resolver(Some(fonts))
+  let svg = @diago.compile("a -> b", options~)
+  assert_true(svg.contains("font-family: system-ui, sans-serif;"))
+  assert_false(svg.contains("@font-face"))
+}
+```
+
 ### Lightweight packages
 
 Applications that only need text output can import
@@ -89,7 +113,7 @@ Dagre without importing SVG rendering, embedded TTF fonts, font subsetting, or
 ELK. `text.compile_with_engine` accepts another layout engine explicitly. See
 [`text/README.mbt.md`](text/README.mbt.md) for examples.
 
-For SVG with host-managed fonts, import
+For a lightweight SVG build with host-managed fonts, import
 `moonbit-community/diago/renderer_svg_core` and supply a `fonts.Resolver`.
 Use `fonts.Source::CssFamily(["system-ui", "sans-serif"])` to select host fonts
 by CSS family name. Pass matching font metrics for layout.

@@ -91,11 +91,13 @@ pub struct RenderOptions {
   salt : String?
   omit_version : Bool?
   measurer : @fonts.Measurer?
+  font_resolver : ((@fonts.Face) -> @fonts.Source?)?
 }
 pub fn RenderOptions::new() -> Self
 pub fn RenderOptions::with_center(Self, Bool?) -> Self
 pub fn RenderOptions::with_dark_theme_id(Self, Int32?) -> Self
 pub fn RenderOptions::with_dark_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self
+pub fn RenderOptions::with_font_resolver(Self, ((@fonts.Face) -> @fonts.Source?)?) -> Self
 pub fn RenderOptions::with_measurer(Self, @fonts.Measurer?) -> Self
 pub fn RenderOptions::with_no_xml_tag(Self, Bool?) -> Self
 pub fn RenderOptions::with_omit_version(Self, Bool?) -> Self

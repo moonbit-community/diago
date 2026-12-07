@@ -55,6 +55,7 @@ pub struct CompileOptions {
   layout_plugin : LayoutPlugin?
   route_plugin : RoutePlugin?
   measurer : @fonts.Measurer?
+  font_resolver : ((@fonts.Face) -> @fonts.Source?)?
   parse_options : ParseOptions
   theme_name : String?
   dark_theme_id : Int32?
@@ -73,6 +74,7 @@ pub fn CompileOptions::with_center(Self, Bool?) -> Self
 pub fn CompileOptions::with_dark_theme_id(Self, Int32?) -> Self
 pub fn CompileOptions::with_dark_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self
 pub fn CompileOptions::with_direction(Self, @engine_api.Direction) -> Self
+pub fn CompileOptions::with_font_resolver(Self, ((@fonts.Face) -> @fonts.Source?)?) -> Self
 pub fn CompileOptions::with_layout_engine(Self, LayoutEngine) -> Self
 pub fn CompileOptions::with_layout_plugin(Self, LayoutPlugin?) -> Self
 pub fn CompileOptions::with_measurer(Self, @fonts.Measurer?) -> Self
