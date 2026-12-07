@@ -81,6 +81,30 @@ Use `CompileOptions::with_measurer` to supply text metrics for one compile
 call. The [optional Canvas adapter](fonts/canvas/README.md) includes a
 source-to-SVG example that loads matching fonts before layout.
 
+### SVG with caller-provided fonts
+
+Import `moonbit-community/diago/svg_compile` to compile source with your
+own SVG fonts. Pass a `fonts.Resolver` as `fonts~` and, when using different
+font metrics, supply the corresponding `fonts.Measurer` as `measurer~`.
+
+```moonbit nocheck
+///|
+let svg = @svg_compile.compile_svg(
+  source,
+  fonts=fn(face) {
+    match face {
+      MonoRegular | MonoBold | MonoItalic =>
+        Some(CssFamily(["ui-monospace", "monospace"]))
+      _ => Some(CssFamily(["system-ui", "sans-serif"]))
+    }
+  },
+  measurer=Some(measurer),
+)
+```
+
+The compiler uses the layout engine and SVG settings specified in the source.
+This entry point contains no bundled TTF assets.
+
 ### Lightweight packages
 
 Applications that only need text output can import
@@ -105,6 +129,7 @@ The package split is:
 | `text` | Source to ASCII/Unicode, with Dagre by default |
 | `fonts` | Font roles, sources, resolver, and custom measurement interface; no assets |
 | `fonts/builtin` | Optional bundled Source Sans Pro and Source Code Pro assets |
+| `svg_compile` | Source to SVG with caller-provided fonts |
 | `renderer_svg_core` | SVG rendering with caller-provided font sources |
 | `renderer_svg` | Existing SVG interface with bundled fonts |
 

@@ -49,6 +49,12 @@ const probes = {
   @text.compile(source, mode=if unicode { Unicode } else { Ascii }) catch { error => "\\{Repr(error)}" }
 }`,
   },
+  css_svg: {
+    imports: ["svg_compile"],
+    source: `pub fn render(source : String) -> String {
+  @svg_compile.compile_svg(source, fonts=fn(_) { Some(CssFamily(["system-ui", "sans-serif"])) }) catch { error => "\\{Repr(error)}" }
+}`,
+  },
   external_svg: {
     imports: ["compiler", "diagram", "engine_api", "engine_dagre", "renderer_svg_core", "fonts"],
     source: `pub fn render(source : String, font_base_url : String, ttf : Bytes) -> String {
@@ -95,6 +101,8 @@ try {
       assert.doesNotMatch(link, /renderer_svg|font_subset|fonts\/builtin|moonbit-community\/elk/);
     } else if (name === "external_svg") {
       assert.doesNotMatch(link, /diago\/renderer_svg[:/ ]|fonts\/builtin|moonbit-community\/elk/);
+    } else if (name === "css_svg") {
+      assert.doesNotMatch(link, /diago\/renderer_svg[:/ ]|fonts\/builtin/);
     }
     run(["build", name, "--target", "wasm", "--release", "--deny-warn"]);
     run(["build", name, "--target", "js", "--release", "--deny-warn"]);
@@ -123,6 +131,10 @@ try {
       assert.equal(renderers.text_only.render(source, unicode),
         renderers.full.render(source, unicode ? "unicode" : "ascii", "dagre"));
     }
+    const css = renderers.css_svg.render(source);
+    assert.match(css, /<svg /);
+    assert.match(css, /font-family: system-ui, sans-serif;/);
+    assert.doesNotMatch(css, /@font-face|data:application\/font-woff/);
     const svg = renderers.external_svg.render(source, "https://fonts.example.test/", new Uint8Array());
     assert.match(svg, /<svg /);
     assert.match(svg, /url\("https:\/\/fonts\.example\.test\//);
@@ -134,7 +146,7 @@ try {
   const regular = fonts.find(({ name }) => name === "sans-regular").data;
   assert.match(renderers.external_svg.render("a: { style.bold: false }", "", regular),
     /data:application\/font-woff;base64,/);
-  for (const name of ["text_only", "external_svg"]) {
+  for (const name of ["text_only", "external_svg", "css_svg"]) {
     assert.ok(report[name].wasm < report.full.wasm);
     assert.ok(report[name].jsMinified < report.full.jsMinified);
   }

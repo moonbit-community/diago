@@ -5,9 +5,9 @@ import {
   "moonbit-community/diago/diagram",
   "moonbit-community/diago/engine_api",
   "moonbit-community/diago/fonts",
-  "moonbit-community/diago/graph",
   "moonbit-community/diago/ir",
   "moonbit-community/diago/lexer",
+  "moonbit-community/diago/lib/pipeline",
   "moonbitlang/core/debug",
 }
 
@@ -52,8 +52,8 @@ pub struct CompileOptions {
   layout_engine : LayoutEngine
   direction : @engine_api.Direction
   target_spec : String?
-  layout_plugin : LayoutPlugin?
-  route_plugin : RoutePlugin?
+  layout_plugin : @pipeline.LayoutPlugin?
+  route_plugin : @pipeline.RoutePlugin?
   measurer : @fonts.Measurer?
   parse_options : ParseOptions
   theme_name : String?
@@ -74,14 +74,14 @@ pub fn CompileOptions::with_dark_theme_id(Self, Int32?) -> Self
 pub fn CompileOptions::with_dark_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self
 pub fn CompileOptions::with_direction(Self, @engine_api.Direction) -> Self
 pub fn CompileOptions::with_layout_engine(Self, LayoutEngine) -> Self
-pub fn CompileOptions::with_layout_plugin(Self, LayoutPlugin?) -> Self
+pub fn CompileOptions::with_layout_plugin(Self, @pipeline.LayoutPlugin?) -> Self
 pub fn CompileOptions::with_measurer(Self, @fonts.Measurer?) -> Self
 pub fn CompileOptions::with_no_xml_tag(Self, Bool?) -> Self
 pub fn CompileOptions::with_omit_version(Self, Bool?) -> Self
 pub fn CompileOptions::with_output_mode(Self, OutputMode) -> Self
 pub fn CompileOptions::with_pad(Self, Double?) -> Self
 pub fn CompileOptions::with_parse_options(Self, ParseOptions) -> Self
-pub fn CompileOptions::with_route_plugin(Self, RoutePlugin?) -> Self
+pub fn CompileOptions::with_route_plugin(Self, @pipeline.RoutePlugin?) -> Self
 pub fn CompileOptions::with_salt(Self, String?) -> Self
 pub fn CompileOptions::with_scale(Self, Double?) -> Self
 pub fn CompileOptions::with_sketch(Self, Bool?) -> Self
@@ -131,10 +131,6 @@ pub fn LayoutEngine::not_equal(Self, Self) -> Bool
 #deprecated
 pub fn LayoutEngine::to_repr(Self) -> @debug.Repr
 
-pub struct LayoutPlugin((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])
-pub fn LayoutPlugin::new((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String]) -> Self
-pub fn LayoutPlugin::run(Self, @graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String]
-
 #derive(Eq, @debug.Debug)
 pub(all) enum OutputMode {
   Svg
@@ -153,10 +149,6 @@ pub struct ParseOptions {
 }
 pub fn ParseOptions::new() -> Self
 pub fn ParseOptions::with_import_resolver(Self, @ir.ImportResolver?) -> Self
-
-pub struct RoutePlugin((@graph.GraphInput) -> Result[@graph.GraphInput, String])
-pub fn RoutePlugin::new((@graph.GraphInput) -> Result[@graph.GraphInput, String]) -> Self
-pub fn RoutePlugin::run(Self, @graph.GraphInput) -> Result[@graph.GraphInput, String]
 
 #derive(Eq, @debug.Debug)
 pub struct SyntaxToken {
@@ -190,5 +182,8 @@ pub fn SyntaxTokenKind::not_equal(Self, Self) -> Bool
 pub fn SyntaxTokenKind::to_repr(Self) -> @debug.Repr
 
 // Type aliases
+pub using @pipeline {type LayoutPlugin}
+
+pub using @pipeline {type RoutePlugin}
 
 // Traits

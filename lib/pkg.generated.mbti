@@ -6,19 +6,20 @@ import {
   "moonbit-community/diago/engine_api",
   "moonbit-community/diago/fonts",
   "moonbit-community/diago/graph",
+  "moonbit-community/diago/lib/pipeline",
   "moonbitlang/core/debug",
 }
 
 // Values
-pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, options? : DiagramOptions) -> Result[@diagram.Diagram, LibError]
+pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, options? : DiagramOptions) -> Result[@diagram.Diagram, @pipeline.LibError]
 
-pub fn render(@diagram.Diagram, options? : RenderOptions) -> Result[String, LibError]
+pub fn render(@diagram.Diagram, options? : RenderOptions) -> Result[String, @pipeline.LibError]
 
 // Errors
 
 // Types and methods
 pub struct DiagramOptions {
-  layout_engine : LayoutEngine
+  layout_engine : @pipeline.LayoutEngine
   direction : @engine_api.Direction
   target_spec : String?
   theme_name : String?
@@ -28,41 +29,12 @@ pub struct DiagramOptions {
 }
 pub fn DiagramOptions::new() -> Self
 pub fn DiagramOptions::with_direction(Self, @engine_api.Direction) -> Self
-pub fn DiagramOptions::with_layout_engine(Self, LayoutEngine) -> Self
+pub fn DiagramOptions::with_layout_engine(Self, @pipeline.LayoutEngine) -> Self
 pub fn DiagramOptions::with_layout_plugin(Self, ((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])?) -> Self
 pub fn DiagramOptions::with_measurer(Self, @fonts.Measurer?) -> Self
 pub fn DiagramOptions::with_route_plugin(Self, ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?) -> Self
 pub fn DiagramOptions::with_target_spec(Self, String?) -> Self
 pub fn DiagramOptions::with_theme_name(Self, String?) -> Self
-
-#derive(Eq, @debug.Debug)
-pub(all) enum LayoutEngine {
-  Auto
-  Dagre
-  Elk
-  Railway
-}
-#deprecated
-pub fn LayoutEngine::equal(Self, Self) -> Bool
-#deprecated
-pub fn LayoutEngine::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn LayoutEngine::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum LibError {
-  LayoutError(String)
-  RenderError(String)
-  ConfigError(String)
-  TargetError(String)
-  UnsupportedFeature(String)
-}
-#deprecated
-pub fn LibError::equal(Self, Self) -> Bool
-#deprecated
-pub fn LibError::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn LibError::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OutputMode {
@@ -108,5 +80,8 @@ pub fn RenderOptions::with_theme_name(Self, String?) -> Self
 pub fn RenderOptions::with_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self
 
 // Type aliases
+pub using @pipeline {type LayoutEngine}
+
+pub using @pipeline {type LibError}
 
 // Traits

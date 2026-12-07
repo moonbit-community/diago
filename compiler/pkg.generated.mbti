@@ -13,6 +13,8 @@ import {
 // Values
 pub fn compile_graph(String, String, options? : ParseOptions) -> Result[CompileResult, CompileError]
 
+pub fn compile_graph_with_imports(String, String, import_resolver? : @ir.ImportResolver?) -> Result[CompileResult, CompileError]
+
 pub fn compile_ir(String, options? : ParseOptions) -> Result[@ir.Map, CompileError]
 
 pub fn parse(String) -> (@ast.Map, @parser.ParseErrors)

@@ -14,22 +14,6 @@
 
 ///|
 #deprecated
-pub extend LayoutEngine with Debug::{to_repr}
-
-///|
-#deprecated
-pub extend LayoutEngine with Eq::{not_equal, equal}
-
-///|
-#deprecated
-pub extend LibError with Debug::{to_repr}
-
-///|
-#deprecated
-pub extend LibError with Eq::{not_equal, equal}
-
-///|
-#deprecated
 pub extend OutputMode with Debug::{to_repr}
 
 ///|

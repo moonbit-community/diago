@@ -51,52 +51,7 @@ pub fn ParseOptions::with_import_resolver(
 }
 
 ///|
-pub struct LayoutPlugin(
-  (@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[
-    @graph.GraphInput,
-    String,
-  ],
-)
-
-///|
-pub fn LayoutPlugin::new(
-  f : (@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[
-    @graph.GraphInput,
-    String,
-  ],
-) -> LayoutPlugin {
-  LayoutPlugin(f)
-}
-
-///|
-pub fn LayoutPlugin::run(
-  self : LayoutPlugin,
-  graph : @graph.GraphInput,
-  config : @engine_api.LayoutConfig,
-  direction : @engine_api.Direction,
-) -> Result[@graph.GraphInput, String] {
-  let LayoutPlugin(f) = self
-  f(graph, config, direction)
-}
-
-///|
-pub struct RoutePlugin((@graph.GraphInput) -> Result[@graph.GraphInput, String])
-
-///|
-pub fn RoutePlugin::new(
-  f : (@graph.GraphInput) -> Result[@graph.GraphInput, String],
-) -> RoutePlugin {
-  RoutePlugin(f)
-}
-
-///|
-pub fn RoutePlugin::run(
-  self : RoutePlugin,
-  graph : @graph.GraphInput,
-) -> Result[@graph.GraphInput, String] {
-  let RoutePlugin(f) = self
-  f(graph)
-}
+pub using @pipeline {type LayoutPlugin, type RoutePlugin}
 
 ///|
 pub struct CompileOptions {
@@ -341,10 +296,16 @@ pub fn compile_diagram(
     Err(err) => raise_diago_compiler_error(err)
   }
   match
-    @lib.compile_diagram(
+    @pipeline.compile_diagram(
       compiled.graph_input(),
       compiled.source_config(),
-      options=to_lib_diagram_options(options),
+      layout_engine=to_pipeline_layout_engine(options.layout_engine),
+      direction=options.direction,
+      target_spec=options.target_spec,
+      theme_name=options.theme_name,
+      layout_plugin=options.layout_plugin,
+      route_plugin=options.route_plugin,
+      measurer=options.measurer,
     ) {
     Ok(diagram) => diagram
     Err(err) => raise_diago_lib_error(err)
@@ -369,41 +330,6 @@ fn to_compiler_parse_options(options : ParseOptions) -> @compiler.ParseOptions {
 }
 
 ///|
-fn to_lib_diagram_options(options : CompileOptions) -> @lib.DiagramOptions {
-  let mut resolved = @lib.DiagramOptions::new()
-    .with_layout_engine(to_lib_layout_engine(options.layout_engine))
-    .with_direction(options.direction)
-    .with_target_spec(options.target_spec)
-    .with_theme_name(options.theme_name)
-    .with_measurer(options.measurer)
-  match options.layout_plugin {
-    Some(plugin) =>
-      resolved = resolved.with_layout_plugin(
-        Some(fn(
-          graph : @graph.GraphInput,
-          config : @engine_api.LayoutConfig,
-          direction : @engine_api.Direction,
-        ) -> Result[@graph.GraphInput, String] {
-          plugin.run(graph, config, direction)
-        }),
-      )
-    None => ()
-  }
-  match options.route_plugin {
-    Some(plugin) =>
-      resolved = resolved.with_route_plugin(
-        Some(fn(
-          graph : @graph.GraphInput,
-        ) -> Result[@graph.GraphInput, String] {
-          plugin.run(graph)
-        }),
-      )
-    None => ()
-  }
-  resolved
-}
-
-///|
 fn to_lib_render_options(options : CompileOptions) -> @lib.RenderOptions {
   @lib.RenderOptions::new()
   .with_output_mode(to_lib_output_mode(options.output_mode))
@@ -422,7 +348,9 @@ fn to_lib_render_options(options : CompileOptions) -> @lib.RenderOptions {
 }
 
 ///|
-fn to_lib_layout_engine(layout_engine : LayoutEngine) -> @lib.LayoutEngine {
+fn to_pipeline_layout_engine(
+  layout_engine : LayoutEngine,
+) -> @pipeline.LayoutEngine {
   match layout_engine {
     Auto => Auto
     Dagre => Dagre

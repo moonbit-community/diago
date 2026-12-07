@@ -1,0 +1,62 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/diago/lib/pipeline"
+
+import {
+  "moonbit-community/diago/diagram",
+  "moonbit-community/diago/engine_api",
+  "moonbit-community/diago/fonts",
+  "moonbit-community/diago/graph",
+  "moonbit-community/diago/renderer_svg_core",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, layout_engine? : LayoutEngine, direction? : @engine_api.Direction, target_spec? : String?, theme_name? : String?, layout_plugin? : LayoutPlugin?, route_plugin? : RoutePlugin?, measurer? : @fonts.Measurer?) -> Result[@diagram.Diagram, LibError]
+
+pub fn render_svg(@diagram.Diagram, @renderer_svg_core.SvgConfig, fonts~ : (@fonts.Face) -> @fonts.Source?) -> Result[String, LibError]
+
+pub fn resolve_svg_config(@diagram.Config?, theme_name? : String?, dark_theme_id? : Int32?, sketch? : Bool?, pad? : Double?, center? : Bool?, theme_overrides? : @diagram.ThemeOverrides?, dark_theme_overrides? : @diagram.ThemeOverrides?, scale? : Double?, no_xml_tag? : Bool?, salt? : String?, omit_version? : Bool?, measurer? : @fonts.Measurer?) -> @renderer_svg_core.SvgConfig
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum LayoutEngine {
+  Auto
+  Dagre
+  Elk
+  Railway
+}
+#deprecated
+pub fn LayoutEngine::equal(Self, Self) -> Bool
+#deprecated
+pub fn LayoutEngine::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn LayoutEngine::to_repr(Self) -> @debug.Repr
+
+pub struct LayoutPlugin((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])
+pub fn LayoutPlugin::new((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String]) -> Self
+pub fn LayoutPlugin::run(Self, @graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LibError {
+  LayoutError(String)
+  RenderError(String)
+  ConfigError(String)
+  TargetError(String)
+  UnsupportedFeature(String)
+}
+#deprecated
+pub fn LibError::equal(Self, Self) -> Bool
+#deprecated
+pub fn LibError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn LibError::to_repr(Self) -> @debug.Repr
+
+pub struct RoutePlugin((@graph.GraphInput) -> Result[@graph.GraphInput, String])
+pub fn RoutePlugin::new((@graph.GraphInput) -> Result[@graph.GraphInput, String]) -> Self
+pub fn RoutePlugin::run(Self, @graph.GraphInput) -> Result[@graph.GraphInput, String]
+
+// Type aliases
+
+// Traits
