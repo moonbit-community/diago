@@ -197,3 +197,46 @@ test "Markdown preserves a body font named after the heading placeholder" {
     ),
   )
 }
+
+///|
+test "nested Markdown font roles set their own weight across font sources" {
+  let diagram = diagram_from_source(
+    "body: |md\n  # Title `code` *italic* **bold**\n|",
+  )
+  let css = @fonts.Source::CssFamily(["Example Face"])
+  let mono = @builtin_fonts.resolve(MonoRegular).unwrap()
+  let heading = @builtin_fonts.resolve(SansSemibold).unwrap()
+  for
+    (heading_source, code_source) in [
+      (css, css),
+      (css, mono),
+      (css, Url("code.woff")),
+      (heading, css),
+      (Url("heading.woff"), css),
+    ] {
+    let svg = @renderer_svg_core.render(
+      diagram,
+      @renderer_svg_core.SvgConfig::new(),
+      fonts=fn(face) {
+        match face {
+          MonoRegular => Some(code_source)
+          SansSemibold => Some(heading_source)
+          _ => @builtin_fonts.resolve(face)
+        }
+      },
+    )
+    for
+      (selector, weight) in [
+        ("code,", "400"),
+        ("em,", "400"),
+        ("strong {", "bold"),
+      ] {
+      let (_, rule) = svg.split_once(" .md \{selector}").unwrap()
+      let (declarations, _) = rule.split_once("}").unwrap()
+      assert_true(
+        declarations.contains("font-weight: \{weight};"),
+        msg=selector,
+      )
+    }
+  }
+}

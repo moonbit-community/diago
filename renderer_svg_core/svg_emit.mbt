@@ -572,6 +572,18 @@ fn d2_markdown_styles(
   for line in template.split("\n") {
     if line.strip_prefix("  font-family: \"font-") is Some(rest) &&
       rest.strip_suffix("\";") is Some(suffix) {
+      // A CSS-family heading or emphasis can pass its weight and style to
+      // children even when the child role uses a TTF or URL.
+      if !family_styles.is_empty() {
+        match suffix {
+          "mono" =>
+            css.write_string("  font-weight: 400; font-style: normal;\n")
+          "italic" => css.write_string("  font-weight: 400;\n")
+          "bold" =>
+            css.write_string("  font-weight: bold; font-style: normal;\n")
+          _ => ()
+        }
+      }
       css.write_string("  ")
       css.write_string(
         family_styles
