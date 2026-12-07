@@ -16,6 +16,8 @@ pub fn compile(String, options? : CompileOptions) -> String raise DiagoError
 
 pub fn compile_diagram(String, options? : CompileOptions) -> @diagram.Diagram raise DiagoError
 
+pub fn compile_system_svg(String, options? : CompileOptions) -> String raise DiagoError
+
 pub fn get_board_path_at_position(String, Int32, Int32) -> Array[String]
 
 pub fn get_completion_items(String, Int32, Int32) -> Array[CompletionItem]

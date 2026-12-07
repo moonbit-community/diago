@@ -9,6 +9,8 @@ import {
   "moonbit-community/diago/parser",
   "moonbit-community/diago/renderer_ascii",
   "moonbit-community/diago/renderer_svg",
+  "moonbit-community/diago/renderer_svg_core" @svg_core,
+  "moonbit-community/diago/render_api",
   "moonbit-community/diago/renderer_unicode",
   "moonbit-community/diago/themes",
 }

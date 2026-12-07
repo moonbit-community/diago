@@ -369,7 +369,7 @@ fn d2_embed_fonts_styles(
   diagram_hash : String,
   classes : @hashset.HashSet[String],
   corpus : String,
-  fonts : @fonts.Resolver,
+  fonts : SvgFonts,
 ) -> String raise @render_api.RenderError {
   let out = StringBuilder()
   fn write_font(
@@ -377,8 +377,16 @@ fn d2_embed_fonts_styles(
     suffix : String,
     selector : String,
   ) raise @render_api.RenderError {
+    guard fonts is Resolved(resolver) else {
+      if selector != "" {
+        out.write_string(
+          "\n.\{diagram_hash} .\{selector} {\{system_font_css(face)}}",
+        )
+      }
+      return
+    }
     let family = "\{diagram_hash}-font-\{suffix}"
-    let url = resolve_font_data_url(fonts, face, corpus)
+    let url = resolve_font_data_url(resolver, face, corpus)
     if selector != "" {
       out.write_string(
         "\n.\{diagram_hash} .\{selector} {\n\tfont-family: \"\{family}\";\n}",
@@ -386,6 +394,18 @@ fn d2_embed_fonts_styles(
     }
     out.write_string(
       "\n@font-face {\n\tfont-family: \{family};\n\tsrc: url(\"\{url}\");\n}",
+    )
+  }
+  if fonts is System {
+    // Keep metrics independent of surrounding document styles and SVG zoom.
+    out.write_string(
+      ".\{diagram_hash} text, .\{diagram_hash} tspan {text-rendering:geometricPrecision;letter-spacing:normal;font-kerning:normal;}",
+    )
+    out.write_string(
+      ".\{diagram_hash} .light-code, .\{diagram_hash} .dark-code {font-size:16px;}",
+    )
+    out.write_string(
+      ".\{diagram_hash} text[font-family] {\{system_font_css(SansRegular)}}",
     )
   }
   if classes.contains("text") || classes.contains("md") {
@@ -539,14 +559,29 @@ fn replace_all(text : String, old : String, new : String) -> String {
 }
 
 ///|
-fn d2_markdown_styles(diagram_hash : String) -> String {
+fn system_font_css(face : @fonts.Face) -> String {
+  let font = face.system_font()
+  "font-family:\{font.family};font-weight:\{font.weight};font-style:\{font.style};"
+}
+
+///|
+fn d2_markdown_styles(diagram_hash : String, fonts : SvgFonts) -> String {
   let mut css = markdown_css_template
   css = replace_all(css, ".md", ".\{diagram_hash} .md")
-  css = replace_all(css, "font-italic", "\{diagram_hash}-font-italic")
-  css = replace_all(css, "font-bold", "\{diagram_hash}-font-bold")
-  css = replace_all(css, "font-mono", "\{diagram_hash}-font-mono")
-  css = replace_all(css, "font-regular", "\{diagram_hash}-font-regular")
-  css = replace_all(css, "font-semibold", "\{diagram_hash}-font-semibold")
+  let faces : Array[(String, @fonts.Face)] = [
+    ("italic", SansItalic),
+    ("bold", SansBold),
+    ("mono", MonoRegular),
+    ("regular", SansRegular),
+    ("semibold", SansSemibold),
+  ]
+  for (suffix, face) in faces {
+    let declaration = match fonts {
+      System => system_font_css(face)
+      Resolved(_) => "font-family: \"\{diagram_hash}-font-\{suffix}\";"
+    }
+    css = replace_all(css, "font-family: \"font-\{suffix}\";", declaration)
+  }
   if !css.has_suffix("\n") {
     css = css + "\n"
   }
@@ -2213,7 +2248,7 @@ fn emit_svg_document(
   background_count : Int32,
   config : SvgConfig,
   assets : SvgEmitAssets,
-  fonts : @fonts.Resolver,
+  fonts : SvgFonts,
 ) -> String raise @render_api.RenderError {
   let document = svg.document
   let width = d2_ceil_to_int(document.width())
@@ -2254,7 +2289,11 @@ fn emit_svg_document(
     d2_embed_fonts_styles(
       assets.diagram_hash,
       svg.classes,
-      graph.get_corpus(),
+      if fonts is System {
+        ""
+      } else {
+        graph.get_corpus()
+      },
       fonts,
     ),
   )
@@ -2269,7 +2308,7 @@ fn emit_svg_document(
     ),
   )
   if assets.has_markdown_shape {
-    sb.write_string(d2_markdown_styles(assets.diagram_hash))
+    sb.write_string(d2_markdown_styles(assets.diagram_hash, fonts))
   }
   for style in assets.style_blocks {
     sb.write_string(cdata_style(style))

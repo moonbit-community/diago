@@ -37,6 +37,8 @@ pub fn render_shape_svg(@graph.ShapeType, SvgShapeContext) -> Unit
 
 pub fn render_svg(@diagram.Diagram, SvgConfig, fonts~ : (@fonts.Face) -> @fonts.Source?) -> String raise @render_api.RenderError
 
+pub fn render_system_svg(@diagram.Diagram, SvgConfig) -> String raise @render_api.RenderError
+
 // Errors
 
 // Types and methods

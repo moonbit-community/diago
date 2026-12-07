@@ -29,6 +29,7 @@ pub fn Face::hash_combine(Self, Hasher) -> Unit
 pub fn Face::name(Self) -> String
 #deprecated
 pub fn Face::not_equal(Self, Self) -> Bool
+pub fn Face::system_font(Self) -> SystemFont
 #deprecated
 pub fn Face::to_repr(Self) -> @debug.Repr
 
@@ -55,6 +56,12 @@ pub impl @debug.Debug for Measurer
 pub(all) enum Source {
   Ttf(Bytes)
   Url(String)
+}
+
+pub struct SystemFont {
+  family : String
+  weight : Int32
+  style : String
 }
 
 // Type aliases

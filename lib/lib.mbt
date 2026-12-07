@@ -372,20 +372,7 @@ pub fn render(
     return Err(UnsupportedFeature("sketch rendering is not supported"))
   }
   match options.output_mode {
-    Svg => {
-      if diagram.shapes.is_empty() {
-        return Ok("")
-      }
-      let render_config = resolve_svg_config(options, diagram.config)
-      let diagram = diagram.with_render_hash_config(
-        render_config.theme_id,
-        render_config.dark_theme_id,
-        render_config.sketch,
-      )
-      Ok(@renderer_svg.render(diagram, render_config)) catch {
-        e => Err(RenderError(e.to_string()))
-      }
-    }
+    Svg => render_svg(diagram, options, @renderer_svg.render)
     Ascii =>
       Ok(@renderer_ascii.render(diagram, @renderer_ascii.AsciiConfig::new()))
     Unicode => Ok(@renderer_unicode.render(diagram))
@@ -603,5 +590,36 @@ fn parse_target_selection(spec : String) -> Result[TargetSelection, String] {
   match @parser.parse_key_path(target) {
     Ok(key_path) => Ok({ path: key_path.to_strings(), no_children, })
     Err(_) => Err("Invalid target: \{spec}")
+  }
+}
+
+///|
+pub fn render_system_svg(
+  diagram : @diagram.Diagram,
+  options~ : RenderOptions = RenderOptions::new(),
+) -> Result[String, LibError] {
+  if options.sketch.unwrap_or(false) {
+    return Err(UnsupportedFeature("sketch rendering is not supported"))
+  }
+  render_svg(diagram, options, @svg_core.render_system_svg)
+}
+
+///|
+fn render_svg(
+  diagram : @diagram.Diagram,
+  options : RenderOptions,
+  renderer : (@diagram.Diagram, @svg_core.SvgConfig) -> String raise @render_api.RenderError,
+) -> Result[String, LibError] {
+  if diagram.shapes.is_empty() {
+    return Ok("")
+  }
+  let render_config = resolve_svg_config(options, diagram.config)
+  let diagram = diagram.with_render_hash_config(
+    render_config.theme_id,
+    render_config.dark_theme_id,
+    render_config.sketch,
+  )
+  Ok(renderer(diagram, render_config)) catch {
+    e => Err(RenderError(e.to_string()))
   }
 }

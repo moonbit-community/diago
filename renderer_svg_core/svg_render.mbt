@@ -2516,6 +2516,30 @@ pub fn render_svg(
   config : SvgConfig,
   fonts~ : @fonts.Resolver,
 ) -> String raise @render_api.RenderError {
+  render_with_fonts(graph, config, Resolved(fonts))
+}
+
+///|
+/// Render with the host's generic system UI and monospace families.
+pub fn render_system_svg(
+  graph : Diagram,
+  config : SvgConfig,
+) -> String raise @render_api.RenderError {
+  render_with_fonts(graph, config, System)
+}
+
+///|
+priv enum SvgFonts {
+  System
+  Resolved(@fonts.Resolver)
+}
+
+///|
+fn render_with_fonts(
+  graph : Diagram,
+  config : SvgConfig,
+  fonts : SvgFonts,
+) -> String raise @render_api.RenderError {
   if graph.shapes.any(fn(shape) { shape.language == Some("latex") }) {
     raise UnsupportedFormat("LaTeX labels are not supported")
   }
@@ -2595,7 +2619,10 @@ pub fn render_svg(
   if config.no_xml_tag {
     svg.document.set_include_xml_declaration(false)
   }
-  let scope_class = style_scope_class(graph, config)
+  let scope_class = match fonts {
+    System => style_scope_class(graph, config) + "-system"
+    Resolved(_) => style_scope_class(graph, config)
+  }
   let has_markdown_shape = graph_has_markdown_shape(graph)
   let needs_sketch = sketch_needed(graph, config)
   let emit_assets = SvgEmitAssets::new(

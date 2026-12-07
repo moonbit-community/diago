@@ -71,10 +71,30 @@ extern "js" fn Dimensions::height(self : Dimensions) -> Double =
 /// Create a browser Canvas 2D text measurer. Map each face and pixel size to
 /// a valid CSS font shorthand and load the corresponding fonts before measuring.
 pub fn measurer(font : (@fonts.Face, Int32) -> String) -> @fonts.Measurer {
+  make_measurer(fn(request) { font(request.face, request.font_size) })
+}
+
+///|
+/// Measure a system-font diagram with the same CSS faces used in its SVG.
+pub fn system_measurer() -> @fonts.Measurer {
+  make_measurer(fn(request) {
+    // Syntax-highlighted code uses the regular monospace advance.
+    let face = if request.code_line_height {
+      @fonts.Face::MonoRegular
+    } else {
+      request.face
+    }
+    let css = face.system_font()
+    "\{css.style} \{css.weight} \{request.font_size}px \{css.family}"
+  })
+}
+
+///|
+fn make_measurer(font : (@fonts.MeasureRequest) -> String) -> @fonts.Measurer {
   let context = new_context()
   @fonts.Measurer::new(fn(request) {
     let dimensions = context.measure(
-      font(request.face, request.font_size),
+      font(request),
       request.text,
       request.font_size,
       request.bounds_with_dot,

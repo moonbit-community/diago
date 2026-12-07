@@ -29,3 +29,20 @@ To use the same font files for measurement and display, call
 used by the browser. Use monospace variants with the same character advances
 for code blocks. Layout measures each code label with one face, and syntax
 highlighting can use several faces within a line.
+
+## System fonts
+
+Import `moonbit-community/diago/fonts/canvas` in a browser JS package and
+create the measurer after a DOM is available. Reuse it across diagrams.
+
+```moonbit
+let options = @diago.CompileOptions::new().with_measurer(Some(@canvas.system_measurer()))
+let svg = try! @diago.compile_system_svg("client -> server", options~)
+```
+
+Canvas and SVG use the same system font family, weight and style for each
+role. Code blocks use the regular monospace advance for line layout. The SVG
+uses generic CSS families directly and requires no font URLs or preloading.
+Browser text shaping can still give Canvas and SVG different glyph advances.
+Outside the browser, pass a host measurer for the same faces, or omit it to
+use Diago’s built-in layout metrics.

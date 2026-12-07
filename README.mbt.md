@@ -81,6 +81,12 @@ Use `CompileOptions::with_measurer` to supply text metrics for one compile
 call. The [optional Canvas adapter](fonts/canvas/README.md) includes a
 source-to-SVG example that loads matching fonts before layout.
 
+For browser diagrams that use the device’s system UI and monospace fonts, use
+`compile_system_svg` with `@canvas.system_measurer()`. A consumer using
+only this SVG entry point ships none of Diago’s seven TTFs. The SVG uses the
+viewing device’s fonts, so its appearance can vary between systems.
+[Browser usage](fonts/canvas/README.md#system-fonts)
+
 ### Lightweight packages
 
 Applications that only need text output can import

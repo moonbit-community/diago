@@ -54,6 +54,10 @@ test "compile uses the per-call measurer for layout and SVG rendering" {
   let svg = @diago.compile(source, options~)
   assert_true(requests.length() > layout_requests)
   assert_true(svg.contains("data:application/font-woff"))
+  requests.clear()
+  let system_svg = @diago.compile_system_svg(source, options~)
+  assert_true(requests.length() > layout_requests)
+  assert_false(system_svg.contains("@font-face"))
   assert_eq(@diago.compile(source), default_svg)
   assert_eq(
     @diago.compile(source, options=options.with_measurer(None)),
@@ -437,4 +441,27 @@ test "sketch compile option reports an unsupported feature" {
   } noraise {
     _ => fail("expected unsupported sketch error")
   }
+}
+
+///|
+test "system SVG uses system faces for labels, code and Markdown" {
+  let source =
+    #|a: 工作区
+    #|b: |md
+    #|  # Heading
+    #|  **Bold** and `code`
+    #||
+    #|c: |js
+    #|  // comment
+    #||
+    #|a -> b -> c
+  let svg = @diago.compile_system_svg(source)
+  assert_true(svg.contains("工作区"))
+  assert_true(svg.contains("<strong>Bold</strong>"))
+  assert_true(svg.contains("system-ui, sans-serif"))
+  assert_true(svg.contains("ui-monospace, monospace"))
+  assert_true(svg.contains("font-weight:600"))
+  assert_false(svg.contains("@font-face"))
+  assert_false(svg.contains("data:application/font"))
+  assert_eq(@diago.compile_system_svg(""), "")
 }

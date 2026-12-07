@@ -43,6 +43,12 @@ const probes = {
   @diago.compile(source, options=@diago.CompileOptions::new().with_output_mode(output).with_layout_engine(layout)) catch { error => "\\{Repr(error)}" }
 }`,
   },
+  system_svg: {
+    imports: [""],
+    source: `pub fn render(source : String) -> String {
+  @diago.compile_system_svg(source) catch { error => "\\{Repr(error)}" }
+}`,
+  },
   text_only: {
     imports: ["text"],
     source: `pub fn render(source : String, unicode : Bool) -> String {
@@ -115,6 +121,10 @@ try {
       assert.equal(renderers.text_only.render(source, unicode),
         renderers.full.render(source, unicode ? "unicode" : "ascii", "dagre"));
     }
+    const systemSvg = renderers.system_svg.render(source);
+    assert.match(systemSvg, /<svg /);
+    assert.match(systemSvg, /system-ui/);
+    assert.doesNotMatch(systemSvg, /@font-face/);
     const svg = renderers.external_svg.render(source, "https://fonts.example.test/", new Uint8Array());
     assert.match(svg, /<svg /);
     assert.match(svg, /url\("https:\/\/fonts\.example\.test\//);
@@ -123,7 +133,7 @@ try {
   const regular = fonts.find(({ name }) => name === "sans-regular").data;
   assert.match(renderers.external_svg.render("a: { style.bold: false }", "", regular),
     /data:application\/font-woff;base64,/);
-  for (const name of ["text_only", "external_svg"]) {
+  for (const name of ["text_only", "external_svg", "system_svg"]) {
     assert.ok(report[name].wasm < report.full.wasm);
     assert.ok(report[name].jsMinified < report.full.jsMinified);
   }

@@ -463,3 +463,18 @@ fn[T] raise_diago_lib_error(err : @lib.LibError) -> T raise DiagoError {
     UnsupportedFeature(message) => raise UnsupportedFeature(message)
   }
 }
+
+///|
+/// Compile an SVG using system UI and monospace fonts without linking bundled
+/// typefaces. Pass a matching measurer for layout on the rendering host.
+pub fn compile_system_svg(
+  source : String,
+  options~ : CompileOptions = CompileOptions::new(),
+) -> String raise DiagoError {
+  let diagram = compile_diagram(source, options~)
+  match
+    @lib.render_system_svg(diagram, options=to_lib_render_options(options)) {
+    Ok(rendered) => rendered
+    Err(err) => raise_diago_lib_error(err)
+  }
+}
