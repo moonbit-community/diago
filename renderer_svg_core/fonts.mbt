@@ -1,23 +1,44 @@
 ///|
-fn resolve_font_data_url(
-  fonts : @fonts.Resolver,
+fn css_family_declaration(
+  names : Array[String],
   face : @fonts.Face,
-  corpus : String,
 ) -> String raise @render_api.RenderError {
-  match fonts(face) {
-    Some(Ttf(data)) => d2_subset_font_data_url(data, corpus)
-    Some(Url(url)) => {
-      if url.is_empty() {
-        raise @render_api.render_failed("empty URL for font '\{face.name()}'")
-      }
-      css_string_content(url)
-    }
-    None => raise @render_api.render_failed("missing font '\{face.name()}'")
+  if names.is_empty() || names.any(name => name.is_empty()) {
+    raise @render_api.render_failed(
+      "empty CSS font family for '\{face.name()}'",
+    )
   }
+  let families = names
+    .map(name => {
+      match name.to_lower() {
+        "serif"
+        | "sans-serif"
+        | "monospace"
+        | "cursive"
+        | "fantasy"
+        | "system-ui"
+        | "ui-serif"
+        | "ui-sans-serif"
+        | "ui-monospace"
+        | "ui-rounded"
+        | "math"
+        | "emoji"
+        | "fangsong" => name
+        _ => "\"\{css_string_content(name, xml_safe=true)}\""
+      }
+    })
+    .join(", ")
+  let style = match face {
+    SansBold | MonoBold => "font-weight: bold;"
+    SansSemibold => "font-weight: 600;"
+    SansItalic | MonoItalic => "font-style: italic;"
+    _ => ""
+  }
+  "font-family: \{families};\{style}"
 }
 
 ///|
-fn css_string_content(value : String) -> String {
+fn css_string_content(value : String, xml_safe~ : Bool = false) -> String {
   let output = StringBuilder()
   for char in value {
     match char {
@@ -27,6 +48,8 @@ fn css_string_content(value : String) -> String {
       '\r' => output.write_string("\\d ")
       '\u000C' => output.write_string("\\c ")
       '\u0000' => output.write_char('\uFFFD')
+      _ if xml_safe && (char < ' ' || char == '<' || char == '>' || char == '&') =>
+        output.write_string("\\\{char.to_int().to_string(radix=16)} ")
       _ => output.write_char(char)
     }
   }

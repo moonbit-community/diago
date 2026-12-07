@@ -14,11 +14,13 @@ pub(all) enum Face {
 ///|
 /// TTF data is subsetted and embedded in the exported SVG. A URL is written to
 /// the SVG unchanged apart from CSS escaping; the renderer performs no I/O.
+/// CssFamily lists CSS family names in order of preference, without CSS quotes.
 /// For replacement typefaces, supply a matching Measurer during both layout
 /// and rendering. With no Measurer, Diago uses its built-in font metrics.
 pub(all) enum Source {
   Ttf(Bytes)
   Url(String)
+  CssFamily(Array[String])
 }
 
 ///|

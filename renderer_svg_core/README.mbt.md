@@ -34,19 +34,26 @@ test {
 }
 ```
 
-Two source types are supported:
+The resolver accepts these font sources:
 
 - `fonts.Source::Ttf(bytes)` subsets a loaded TrueType font to the diagram's
   characters, converts it to WOFF, and embeds it in the SVG. This keeps the SVG
   self-contained. Invalid input produces a rendering error.
 - `fonts.Source::Url(url)` writes the URL into `@font-face`; the SVG consumer
   must make that resource available. The core does not fetch the URL.
+- `fonts.Source::CssFamily(["Example Sans", "system-ui", "sans-serif"])` writes
+  a CSS family list in preference order. Pass unquoted family names as separate
+  entries. The renderer quotes named faces, emits generic families as keywords,
+  and applies the weight or italic style of the requested role. It emits no
+  `@font-face` rule for that role. The host provides any required web fonts.
 
 Resolve filesystem and network resources in the host before rendering. For
 example, a browser can load and cache TTF bytes asynchronously, then make them
 available through a synchronous resolver. Callers can supply only the faces
 their diagrams require. The optional `fonts/builtin.resolve` resolver provides
 all seven original assets when self-contained bundled fonts are preferred.
+When embedding the same diagram with different font configurations in one
+document, give each SVG a distinct render salt to scope its styles.
 
 ## Arbitrary typefaces and custom measurements
 

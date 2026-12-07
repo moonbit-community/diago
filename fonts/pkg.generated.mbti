@@ -55,6 +55,7 @@ pub impl @debug.Debug for Measurer
 pub(all) enum Source {
   Ttf(Bytes)
   Url(String)
+  CssFamily(Array[String])
 }
 
 // Type aliases

@@ -121,3 +121,55 @@ test "external font URLs are escaped as CSS strings" {
     svg.contains("url(\"https://example.test/a\\\"b\\\\c\\a d.woff2\")"),
   )
 }
+
+///|
+test "CSS families select host fonts for diagram, code and Markdown labels" {
+  let diagram = diagram_from_source(
+    (
+      #|title: 标题
+      #|body: |md
+      #|  # Heading
+      #|  **Bold** and `code`
+      #||
+      #|source: |js
+      #|  // comment
+      #||
+    ),
+  )
+  let svg = @renderer_svg_core.render(
+    diagram,
+    @renderer_svg_core.SvgConfig::new(),
+    fonts=fn(face) {
+      match face {
+        MonoRegular | MonoItalic | MonoBold =>
+          Some(CssFamily(["Example Mono", "ui-monospace", "monospace"]))
+        _ => Some(CssFamily(["Example Sans", "system-ui", "sans-serif"]))
+      }
+    },
+  )
+  let sans = "font-family: \"Example Sans\", system-ui, sans-serif;"
+  let mono = "font-family: \"Example Mono\", ui-monospace, monospace;"
+  assert_true(svg.contains(sans + "font-weight: bold;"))
+  assert_true(svg.contains(sans + "font-weight: 600;"))
+  assert_true(svg.contains(mono + "font-style: italic;"))
+  assert_false(svg.contains("@font-face"))
+}
+
+///|
+test "CSS family names remain single CSS strings in XML and can mix with URL roles" {
+  let diagram = diagram_from_source("a: { style.bold: false }\na -> b")
+  let svg = @renderer_svg_core.render(
+    diagram,
+    @renderer_svg_core.SvgConfig::new(),
+    fonts=fn(face) {
+      match face {
+        SansRegular => Some(CssFamily(["A, B \"C\" & <D>", "serif"]))
+        _ => Some(Url("https://example.test/bold.woff2"))
+      }
+    },
+  )
+  assert_true(
+    svg.contains("font-family: \"A, B \\\"C\\\" \\26  \\3c D\\3e \", serif;"),
+  )
+  assert_true(svg.contains("url(\"https://example.test/bold.woff2\")"))
+}
