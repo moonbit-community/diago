@@ -11,7 +11,7 @@ import {
 }
 
 // Values
-pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, layout_engine? : LayoutEngine, direction? : @engine_api.Direction, target_spec? : String?, theme_name? : String?, layout_plugin? : ((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])?, route_plugin? : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?, measurer? : @fonts.Measurer?) -> Result[@diagram.Diagram, LibError]
+pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, layout_engine? : LayoutEngine, direction? : @engine_api.Direction, target_spec? : String?, theme_name? : String?, layout_plugin? : LayoutPlugin?, route_plugin? : RoutePlugin?, measurer? : @fonts.Measurer?) -> Result[@diagram.Diagram, LibError]
 
 pub fn render_svg(@diagram.Diagram, @renderer_svg_core.SvgConfig, fonts~ : (@fonts.Face) -> @fonts.Source?) -> Result[String, LibError]
 
@@ -34,6 +34,10 @@ pub fn LayoutEngine::not_equal(Self, Self) -> Bool
 #deprecated
 pub fn LayoutEngine::to_repr(Self) -> @debug.Repr
 
+pub struct LayoutPlugin((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])
+pub fn LayoutPlugin::new((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String]) -> Self
+pub fn LayoutPlugin::run(Self, @graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String]
+
 #derive(Eq, @debug.Debug)
 pub(all) enum LibError {
   LayoutError(String)
@@ -48,6 +52,10 @@ pub fn LibError::equal(Self, Self) -> Bool
 pub fn LibError::not_equal(Self, Self) -> Bool
 #deprecated
 pub fn LibError::to_repr(Self) -> @debug.Repr
+
+pub struct RoutePlugin((@graph.GraphInput) -> Result[@graph.GraphInput, String])
+pub fn RoutePlugin::new((@graph.GraphInput) -> Result[@graph.GraphInput, String]) -> Self
+pub fn RoutePlugin::run(Self, @graph.GraphInput) -> Result[@graph.GraphInput, String]
 
 // Type aliases
 

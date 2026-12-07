@@ -42,12 +42,8 @@ pub fn compile_diagram(
   direction~ : @engine_api.Direction = Down,
   target_spec~ : String? = None,
   theme_name~ : String? = None,
-  layout_plugin~ : ((
-    @graph.GraphInput,
-    @engine_api.LayoutConfig,
-    @engine_api.Direction,
-  ) -> Result[@graph.GraphInput, String])? = None,
-  route_plugin~ : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])? = None,
+  layout_plugin~ : LayoutPlugin? = None,
+  route_plugin~ : RoutePlugin? = None,
   measurer~ : @fonts.Measurer? = None,
 ) -> Result[@diagram.Diagram, LibError] {
   if graph_input.uses_latex_labels() {
@@ -90,7 +86,7 @@ pub fn compile_diagram(
   let config = @engine_api.LayoutConfig::new().with_measurer(measurer)
   let laid_out_graph = match layout_plugin {
     Some(plugin) =>
-      match plugin(graph_input, config, direction) {
+      match plugin.run(graph_input, config, direction) {
         Ok(graph) => graph
         Err(e) => return Err(LayoutError("Layout plugin error: \{e}"))
       }
@@ -127,7 +123,7 @@ pub fn compile_diagram(
   }
   let routed_graph = match route_plugin {
     Some(plugin) =>
-      match plugin(laid_out_graph) {
+      match plugin.run(laid_out_graph) {
         Ok(graph) => graph
         Err(e) => return Err(LayoutError("Route plugin error: \{e}"))
       }

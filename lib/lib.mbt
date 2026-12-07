@@ -264,8 +264,8 @@ pub fn compile_diagram(
     direction=options.direction,
     target_spec=options.target_spec,
     theme_name=options.theme_name,
-    layout_plugin=options.layout_plugin,
-    route_plugin=options.route_plugin,
+    layout_plugin=options.layout_plugin.map(@pipeline.LayoutPlugin::new),
+    route_plugin=options.route_plugin.map(@pipeline.RoutePlugin::new),
     measurer=options.measurer,
   )
 }
