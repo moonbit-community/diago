@@ -108,7 +108,15 @@ fn normalize_svg_snapshot(svg : String) -> String {
 ///|
 fn normalize_svg_hashes(svg : String) -> String {
   match extract_svg_scope_hash(svg) {
-    Some(hash) => replace_all_string(svg, hash, "d2-HASH")
+    Some(scope) => {
+      let normalized = replace_all_string(svg, scope, "d2-HASH")
+      // The font-dependent CSS scope extends the diagram hash used by SVG IDs.
+      match scope.split_once("-f") {
+        Some((hash, _)) =>
+          replace_all_string(normalized, hash.to_owned(), "d2-HASH")
+        None => normalized
+      }
+    }
     None => svg
   }
 }

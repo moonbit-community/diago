@@ -10,7 +10,7 @@ import {
 }
 
 // Values
-pub fn compile_svg(String, fonts~ : (@fonts.Face) -> @fonts.Source?, measurer? : @fonts.Measurer?, import_resolver? : @ir.ImportResolver?) -> String raise SvgCompileError
+pub fn compile_svg(String, fonts~ : (@fonts.Face) -> @fonts.Source?, measurer? : @fonts.Measurer?, import_resolver? : @ir.ImportResolver?, salt? : String) -> String raise SvgCompileError
 
 // Errors
 #derive(@debug.Debug)

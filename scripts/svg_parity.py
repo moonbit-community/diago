@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-_SCOPE_RE = re.compile(r"d2-\d+")
+_SCOPE_RE = re.compile(r"d2-\d+(?:-f[0-9a-f]{24})?")
 _FONT_DATA_RE = re.compile(
     r"data:application/font-(?:woff2?|ttf|otf);base64,[A-Za-z0-9+/=]+"
 )

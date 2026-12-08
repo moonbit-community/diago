@@ -5,8 +5,8 @@ import MarkdownIt from "markdown-it";
 
 import diago from "../dist/markdown-it.js";
 
-function namespace(svg) {
-  return /class="(d2-\d+) d2-svg"/.exec(svg)?.[1];
+function namespaces(svg) {
+  return [...svg.matchAll(/class="(d2-[\w-]+) d2-svg"/g)].map(([, scope]) => scope);
 }
 
 test("markdown-it renders exact diago fences and delegates other info strings", () => {
@@ -82,10 +82,10 @@ test("namespaces are stable across unrelated fences and unique for repeats", () 
     "```diago\na -> b\n```\n\n```diago\na -> b\n```",
     { path: "docs/id.md" },
   );
-  assert.equal(namespace(first), (withOther.match(/class="d2-\d+ d2-svg"/g) ?? [])[1]?.match(/d2-\d+/)?.[0]);
-  const repeatIds = [...repeated.matchAll(/class="(d2-\d+) d2-svg"/g)].map(
-    (match) => match[1],
-  );
+  const [firstId] = namespaces(first);
+  assert.ok(firstId);
+  assert.equal(firstId, namespaces(withOther)[1]);
+  const repeatIds = namespaces(repeated);
   assert.equal(repeatIds.length, 2);
   assert.notEqual(repeatIds[0], repeatIds[1]);
 });
@@ -105,7 +105,9 @@ test("line endings and a structural final newline do not change namespaces", () 
   const crlf = md.render("```diago\r\na -> b\r\n```", {
     path: "docs/eol.md",
   });
-  assert.equal(namespace(lf), namespace(crlf));
+  const lfIds = namespaces(lf);
+  assert.equal(lfIds.length, 1);
+  assert.deepEqual(lfIds, namespaces(crlf));
 });
 
 test("diagnostics are stored before a callback aborts the host", () => {

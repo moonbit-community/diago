@@ -32,12 +32,13 @@ let d2_base_stylesheet : String =
 priv struct SvgOutput {
   document : @svg.Svg
   classes : @hashset.HashSet[String]
+  font_faces : @hashset.HashSet[@fonts.Face]
   paths : Array[String]?
 }
 
 ///|
 fn SvgOutput::new(document : @svg.Svg, paths? : Array[String]) -> SvgOutput {
-  { document, classes: HashSet([]), paths, }
+  { document, classes: HashSet([]), font_faces: HashSet([]), paths, }
 }
 
 ///|
@@ -55,9 +56,10 @@ fn SvgOutput::add_path(self : SvgOutput, path : (String, String)) -> Unit {
 }
 
 ///|
-fn SvgOutput::record_classes(self : SvgOutput, classes : String) -> Unit {
-  for cls in classes.split(" ") {
-    self.classes.insert(cls.to_owned())
+fn SvgOutput::use_font(self : SvgOutput, face : @fonts.Face) -> Unit {
+  self.font_faces.insert(face)
+  if face is (MonoBold | MonoItalic) {
+    self.font_faces.insert(MonoRegular)
   }
 }
 
@@ -266,6 +268,7 @@ fn color_luminance_category(color : String) -> String {
 
 ///|
 fn d2_theme_stylesheet(
+  scope : String,
   diagram_hash : String,
   light_theme : @themes.Theme,
   dark_theme : @themes.Theme?,
@@ -273,7 +276,7 @@ fn d2_theme_stylesheet(
 ) -> String {
   let base = StringBuilder()
   for property in ["fill", "stroke", "background-color", "color"] {
-    base.write_string(d2_theme_scope_rules(diagram_hash, light_theme, property))
+    base.write_string(d2_theme_scope_rules(scope, light_theme, property))
   }
   base.write_string(".appendix text.text{fill:\{light_theme.colors.n1}}")
   base.write_string(d2_markdown_theme_vars(light_theme))
@@ -285,7 +288,7 @@ fn d2_theme_stylesheet(
     Some(theme) => {
       let dark = StringBuilder()
       for property in ["fill", "stroke", "background-color", "color"] {
-        dark.write_string(d2_theme_scope_rules(diagram_hash, theme, property))
+        dark.write_string(d2_theme_scope_rules(scope, theme, property))
       }
       dark.write_string(".appendix text.text{fill:\{theme.colors.n1}}")
       dark.write_string(d2_markdown_theme_vars(theme))
@@ -365,76 +368,106 @@ let d2_optional_styles : Array[(String, String)] = [
 ]
 
 ///|
-fn d2_embed_fonts_styles(
+fn d2_font_css(face : @fonts.Face) -> (String, String?) {
+  match face {
+    SansRegular => ("regular", Some("text"))
+    SansSemibold => ("semibold", None)
+    SansBold => ("bold", Some("text-bold"))
+    SansItalic => ("italic", Some("text-italic"))
+    MonoRegular => ("mono", Some("text-mono"))
+    MonoBold => ("mono-bold", Some("text-mono-bold"))
+    MonoItalic => ("mono-italic", Some("text-mono-italic"))
+  }
+}
+
+///|
+priv enum SvgFontSource {
+  Declaration(String)
+  FaceUrl(String)
+}
+
+///|
+fn d2_font_styles(
   diagram_hash : String,
-  classes : @hashset.HashSet[String],
+  svg : SvgOutput,
   corpus : String,
   fonts : @fonts.Resolver,
   family_styles : Map[String, String],
-) -> String raise @render_api.RenderError {
-  let out = StringBuilder()
-  fn write_font(
-    face : @fonts.Face,
-    suffix : String,
-    selector : String,
-  ) raise @render_api.RenderError {
-    let family = "\{diagram_hash}-font-\{suffix}"
-    let url = match fonts(face) {
-      Some(CssFamily(names)) => {
-        let declaration = css_family_declaration(names, face)
-        family_styles[suffix] = declaration
-        if selector != "" {
-          out.write_string(
-            "\n.\{diagram_hash} .\{selector} {\n\t\{declaration}\n}",
-          )
-        }
-        return
-      }
-      Some(Ttf(data)) => d2_subset_font_data_url(data, corpus)
+) -> (String, String) raise @render_api.RenderError {
+  let base_faces : Array[@fonts.Face] = [SansRegular, SansSemibold]
+  let other_faces : Array[@fonts.Face] = [
+    SansBold,
+    SansItalic,
+    MonoRegular,
+    MonoBold,
+    MonoItalic,
+  ]
+  let sources : Map[@fonts.Face, SvgFontSource] = Map([])
+  let fingerprint = StringBuilder()
+  for face in [..base_faces, ..other_faces] {
+    if !svg.font_faces.contains(face) {
+      continue
+    }
+    let source = match fonts(face) {
+      Some(CssFamily(names)) => Declaration(css_family_declaration(names, face))
+      Some(Ttf(data)) => FaceUrl(d2_subset_font_data_url(data, corpus))
       Some(Url(url)) => {
         if url.is_empty() {
           raise @render_api.render_failed("empty URL for font '\{face.name()}'")
         }
-        css_string_content(url)
+        FaceUrl(css_string_content(url))
       }
       None => raise @render_api.render_failed("missing font '\{face.name()}'")
     }
-    if selector != "" {
+    let (suffix, _) = d2_font_css(face)
+    let (kind, value) = match source {
+      Declaration(css) => {
+        family_styles[suffix] = css
+        ("css", css)
+      }
+      FaceUrl(url) => ("url", url)
+    }
+    fingerprint.write_string("\{suffix}:\{kind}:\{value.length()}:\{value}")
+    sources[face] = source
+  }
+  let scope = if sources.is_empty() {
+    diagram_hash
+  } else {
+    let digest = @crypto.bytes_to_hex_string(
+      @crypto.sha256(@utf8.encode(fingerprint.to_string())),
+    )
+    "\{diagram_hash}-f\{digest[:24]}"
+  }
+  let out = StringBuilder()
+  fn write_font(face : @fonts.Face) -> Unit {
+    guard sources.get(face) is Some(source) else { return }
+    let (suffix, selector) = d2_font_css(face)
+    let family = "\{scope}-font-\{suffix}"
+    let declaration = match source {
+      Declaration(css) => css
+      FaceUrl(_) => "font-family: \"\{family}\";"
+    }
+    if selector is Some(cls) {
+      out.write_string("\n.\{scope} .\{cls} {\n\t\{declaration}\n}")
+    }
+    if source is FaceUrl(url) {
       out.write_string(
-        "\n.\{diagram_hash} .\{selector} {\n\tfont-family: \"\{family}\";\n}",
+        "\n@font-face {\n\tfont-family: \{family};\n\tsrc: url(\"\{url}\");\n}",
       )
     }
-    out.write_string(
-      "\n@font-face {\n\tfont-family: \{family};\n\tsrc: url(\"\{url}\");\n}",
-    )
   }
-  if classes.contains("text") || classes.contains("md") {
-    write_font(SansRegular, "regular", "text")
-  }
-  if classes.contains("md") {
-    write_font(SansSemibold, "semibold", "")
+  for face in base_faces {
+    write_font(face)
   }
   for (class_name, css) in d2_optional_styles {
-    if classes.contains(class_name) {
+    if svg.classes.contains(class_name) {
       out.write_string(css)
     }
   }
-  let other_fonts : Array[(@fonts.Face, String, String)] = [
-    (SansBold, "bold", "text-bold"),
-    (SansItalic, "italic", "text-italic"),
-    (MonoRegular, "mono", "text-mono"),
-    (MonoBold, "mono-bold", "text-mono-bold"),
-    (MonoItalic, "mono-italic", "text-mono-italic"),
-  ]
-  // Preserve the regular monospace fallback when a bold or italic face is used.
-  let mono_variant = classes.contains("text-mono-bold") ||
-    classes.contains("text-mono-italic")
-  for (face, suffix, class_name) in other_fonts {
-    if classes.contains(class_name) || (face == MonoRegular && mono_variant) {
-      write_font(face, suffix, class_name)
-    }
+  for face in other_faces {
+    write_font(face)
   }
-  cdata_style(out.to_string())
+  (scope, cdata_style(out.to_string()))
 }
 
 ///|
@@ -560,14 +593,10 @@ fn replace_all(text : String, old : String, new : String) -> String {
 
 ///|
 fn d2_markdown_styles(
-  diagram_hash : String,
+  scope : String,
   family_styles : Map[String, String],
 ) -> String {
-  let template = replace_all(
-    markdown_css_template,
-    ".md",
-    ".\{diagram_hash} .md",
-  )
+  let template = replace_all(markdown_css_template, ".md", ".\{scope} .md")
   let css = StringBuilder()
   for line in template.split("\n") {
     if line.strip_prefix("  font-family: \"font-") is Some(rest) &&
@@ -576,14 +605,14 @@ fn d2_markdown_styles(
       css.write_string(
         family_styles
         .get(suffix.to_owned())
-        .unwrap_or("font-family: \"\{diagram_hash}-font-\{suffix}\";"),
+        .unwrap_or("font-family: \"\{scope}-font-\{suffix}\";"),
       )
     } else {
       css.write_stringview(line)
     }
     css.write_char('\n')
   }
-  let md = ".\{diagram_hash} .md"
+  let md = ".\{scope} .md"
   let semibold = "h1, h2, h3, h4, h5, h6, dt, th"
   if family_styles.contains("semibold") {
     // Emphasis in a CSS-family heading uses its own weight, but nested
@@ -1882,15 +1911,31 @@ fn d2_text_element(
   text : String,
   line_height : Double,
   fill : String,
-  font_class : String,
+  face : @fonts.Face,
   font_size : Int32,
   theme : @themes.Theme,
   inline_theme : Bool,
   text_anchor~ : String = "middle",
   fill_class_token~ : String? = None,
+  underline~ : Bool = false,
+  link~ : Bool = false,
 ) -> String {
-  svg.record_classes(font_class)
-  let classes : Array[String] = [font_class]
+  svg.use_font(face)
+  let (_, selector) = d2_font_css(face)
+  let classes = match selector {
+    Some(cls) => [cls]
+    None => []
+  }
+  if underline {
+    svg.classes.insert("text-underline")
+    classes.push("text-underline")
+  }
+  if link {
+    svg.classes.insert("text-underline")
+    svg.classes.insert("text-link")
+    classes.push("text-underline")
+    classes.push("text-link")
+  }
   match fill_class_token {
     Some(token) => if token != "" { classes.push("fill-\{token}") }
     None =>
@@ -1953,24 +1998,19 @@ fn d2_group_open(
 }
 
 ///|
-fn d2_font_class_name(
+fn d2_font_face(
   is_mono : Bool,
   is_bold : Bool,
   is_italic : Bool,
-  underline : Bool,
-) -> String {
-  let font_class = if is_mono { "text-mono" } else { "text" }
-  let sb = StringBuilder()
-  sb.write_string(font_class)
-  if is_bold {
-    sb.write_string("-bold")
-  } else if is_italic {
-    sb.write_string("-italic")
+) -> @fonts.Face {
+  match (is_mono, is_bold, is_italic) {
+    (true, true, _) => MonoBold
+    (true, false, true) => MonoItalic
+    (true, false, false) => MonoRegular
+    (false, true, _) => SansBold
+    (false, false, true) => SansItalic
+    (false, false, false) => SansRegular
   }
-  if underline {
-    sb.write_string(" text-underline")
-  }
-  sb.to_string()
 }
 
 ///|
@@ -2308,8 +2348,16 @@ fn emit_svg_document(
     .attr("viewBox", outer_viewbox)
     .attr_num_if("width", document.width(), config.scale is Some(_))
     .attr_num_if("height", document.height(), config.scale is Some(_))
+  let family_styles : Map[String, String] = Map([])
+  let (scope, font_styles) = d2_font_styles(
+    assets.diagram_hash,
+    svg,
+    graph.get_corpus(),
+    fonts,
+    family_styles,
+  )
   let inner = @xml_emit.Element::new("svg")
-    .attr("class", "\{assets.diagram_hash} d2-svg")
+    .attr("class", "\{scope} d2-svg")
     .attr_int("width", width)
     .attr_int("height", height)
     .attr("viewBox", inner_viewbox)
@@ -2322,19 +2370,11 @@ fn emit_svg_document(
   for element in body[:background_count] {
     sb.write_string(element)
   }
-  let family_styles : Map[String, String] = Map([])
-  sb.write_string(
-    d2_embed_fonts_styles(
-      assets.diagram_hash,
-      svg.classes,
-      graph.get_corpus(),
-      fonts,
-      family_styles,
-    ),
-  )
+  sb.write_string(font_styles)
   sb.write_string(
     cdata_style(
       d2_theme_stylesheet(
+        scope,
         assets.diagram_hash,
         assets.light_theme,
         assets.dark_theme,
@@ -2343,7 +2383,7 @@ fn emit_svg_document(
     ),
   )
   if assets.has_markdown_shape {
-    sb.write_string(d2_markdown_styles(assets.diagram_hash, family_styles))
+    sb.write_string(d2_markdown_styles(scope, family_styles))
   }
   for style in assets.style_blocks {
     sb.write_string(cdata_style(style))
