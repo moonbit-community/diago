@@ -415,7 +415,7 @@ fn d2_font_styles(
         if url.is_empty() {
           raise @render_api.render_failed("empty URL for font '\{face.name()}'")
         }
-        FaceUrl(css_string_content(url))
+        FaceUrl(@font_css.string_content(url))
       }
       None => raise @render_api.render_failed("missing font '\{face.name()}'")
     }
