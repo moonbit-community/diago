@@ -1,0 +1,7 @@
+import {
+  "moonbit-community/diago/fonts",
+  "moonbit-community/diago/fonts/canvas",
+  "moonbit-community/diago/svg_compile",
+}
+
+supported_targets = "js"

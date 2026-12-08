@@ -81,6 +81,24 @@ Use `CompileOptions::with_measurer` to supply text metrics for one compile
 call. The [optional Canvas adapter](fonts/canvas/README.md) includes a
 source-to-SVG example that loads matching fonts before layout.
 
+### Browser SVG with CSS font stacks
+
+Import `moonbit-community/diago/svg_compile/browser` to compile source for
+inline display in a browser. The same family lists drive Canvas text
+measurement and the SVG's CSS. Specify unquoted family names in fallback
+order and load any custom fonts before compiling.
+
+```moonbit nocheck
+///|
+let svg = @browser.compile_svg(source, sans=["system-ui", "sans-serif"], mono=[
+  "ui-monospace", "monospace",
+])
+```
+
+Use `salt="instance-id"` when otherwise identical diagrams need distinct SVG
+resource IDs. The browser entry point uses host fonts without embedding font
+files.
+
 ### SVG with caller-provided fonts
 
 Import `moonbit-community/diago/svg_compile` to compile source with your

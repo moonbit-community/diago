@@ -3,4 +3,8 @@ import {
   "moonbit-community/diago/internal/font_css",
 }
 
+import {
+  "moonbit-community/diago/svg_compile/browser",
+} for "test"
+
 supported_targets = "js"

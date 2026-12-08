@@ -76,3 +76,25 @@ test "invalid font family lists are rejected before creating a canvas" {
     _ => fail("expected an invalid mono family list")
   }
 }
+
+///|
+test "browser compilation uses the same family lists for measurement and SVG" {
+  let source =
+    #|a: Label { style.bold: false }
+    #|b: Code { style.font: mono; style.bold: false }
+  let output = StringBuilder()
+  let measured = record_canvas_fonts(fn() {
+    output.write_string(
+      try! @browser.compile_svg(source, sans=["Example Sans", "sans-serif"], mono=[
+        "Example Mono", "monospace",
+      ]),
+    )
+  })
+  let svg = output.to_string()
+  for
+    families in ["\"Example Sans\", sans-serif", "\"Example Mono\", monospace"] {
+    assert_true(measured.any(font => font.has_suffix("px " + families)))
+    assert_true(svg.contains("font-family: " + families + ";"))
+  }
+  assert_false(svg.contains("@font-face"))
+}
