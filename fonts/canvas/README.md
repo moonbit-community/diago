@@ -1,10 +1,31 @@
 # Browser Canvas text measurement
 
-Use `canvas.measurer` to create a `fonts.Measurer` in the browser. The callback
-maps each face role and size in pixels to a Canvas CSS font shorthand. Load the
-matching font faces before calling `diago.compile` or `diago.compile_diagram`.
-Pass the measurer through `CompileOptions::with_measurer`; the same instance is
-used by layout and SVG rendering.
+Use `canvas.measurer_for_families(sans~, mono~)` when the same two CSS family
+lists should drive measurement and SVG rendering. List family names in
+fallback order without CSS quotes. Both lists must be nonempty and contain
+no empty names. The adapter formats each face's weight or style for Canvas.
+
+```moonbit nocheck
+let sans = ["Example Sans", "system-ui", "sans-serif"]
+let mono = ["Example Mono", "monospace"]
+let measurer = @canvas.measurer_for_families(sans~, mono~)
+let svg = @svg_compile.compile_svg(
+  source,
+  fonts=fn(face) {
+    match face {
+      MonoRegular | MonoBold | MonoItalic => Some(CssFamily(mono))
+      _ => Some(CssFamily(sans))
+    }
+  },
+  measurer=Some(measurer),
+)
+```
+
+Load custom fonts in the browser before compiling. For per-face families or
+custom font shorthands, use `canvas.measurer` with a callback that maps each face
+role and pixel size to a Canvas CSS font shorthand. With `diago.compile` or
+`diago.compile_diagram`, pass either measurer through
+`CompileOptions::with_measurer`.
 
 The [browser example](../../examples/browser_canvas/compile.mbt) uses the root
 compile API and measures the original Source Sans Pro and Source Code Pro faces

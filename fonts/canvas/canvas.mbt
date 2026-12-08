@@ -83,3 +83,38 @@ pub fn measurer(font : (@fonts.Face, Int32) -> String) -> @fonts.Measurer {
     { width: dimensions.width(), height: dimensions.height(), }
   })
 }
+
+///|
+#derive(Debug)
+pub(all) suberror FontFamilyError {
+  InvalidSansFamilies
+  InvalidMonoFamilies
+}
+
+///|
+/// Create a Canvas measurer from CSS font family names in fallback order.
+/// Both lists must contain nonempty, unquoted names. Load any custom fonts
+/// before measuring. The requested face determines the weight and style.
+pub fn measurer_for_families(
+  sans~ : ArrayView[String],
+  mono~ : ArrayView[String],
+) -> @fonts.Measurer raise FontFamilyError {
+  guard @font_css.family_list(sans) is Some(sans) else {
+    raise InvalidSansFamilies
+  }
+  guard @font_css.family_list(mono) is Some(mono) else {
+    raise InvalidMonoFamilies
+  }
+  measurer(fn(face, size) {
+    let (style, family) = match face {
+      SansRegular => ("", sans)
+      SansBold => ("bold ", sans)
+      SansSemibold => ("600 ", sans)
+      SansItalic => ("italic ", sans)
+      MonoRegular => ("", mono)
+      MonoBold => ("bold ", mono)
+      MonoItalic => ("italic ", mono)
+    }
+    "\{style}\{size}px \{family}"
+  })
+}
