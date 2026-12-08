@@ -103,6 +103,9 @@ let svg = @svg_compile.compile_svg(
 ```
 
 The compiler uses the layout engine and SVG settings specified in the source.
+Diago includes the fonts used by each render in its CSS scope, so inline SVGs
+from the same source can use different fonts on one page. Pass `salt="instance-id"`
+to distinguish otherwise identical instances and override the source salt.
 This entry point contains no bundled TTF assets.
 
 ### Lightweight packages

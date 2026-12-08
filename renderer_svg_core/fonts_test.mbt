@@ -260,9 +260,13 @@ test "a CSS family for a JS comment preserves the Markdown stylesheet" {
     mixed.contains("font-family: \"Comment Face\";font-style: italic;"),
   )
   assert_true(mixed.contains("<em><strong>Both</strong></em>"))
-  fn markdown_sheet(svg : String) -> StringView {
+  fn markdown_sheet(svg : String) -> String {
+    let (prefix, _) = svg.split_once(" d2-svg\"").unwrap()
+    let (_, scope) = prefix.rev_split_once("class=\"").unwrap()
     let (_, styles) = svg.split_once("<style type=\"text/css\">.").unwrap()
     styles.split_once("</style>").unwrap().0
+    .to_owned()
+    .replace_all(old=scope, new="d2-SCOPE")
   }
-  assert_true(markdown_sheet(mixed) == markdown_sheet(baseline))
+  assert_eq(markdown_sheet(mixed), markdown_sheet(baseline))
 }

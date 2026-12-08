@@ -7,12 +7,14 @@ pub(all) suberror SvgCompileError {
 
 ///|
 /// Compile source to SVG with caller-provided font sources and text metrics.
-/// Layout and rendering use the diagram's source configuration.
+/// The CSS scope includes the font sources used by this render. Pass salt to
+/// distinguish otherwise identical instances and override the source salt.
 pub fn compile_svg(
   source : String,
   fonts~ : @fonts.Resolver,
   measurer~ : @fonts.Measurer? = None,
   import_resolver~ : @ir.ImportResolver? = None,
+  salt? : String,
 ) -> String raise SvgCompileError {
   let compiled = @compiler.compile_graph_with_imports(
     "diagram",
@@ -27,7 +29,7 @@ pub fn compile_svg(
       compiled.source_config(),
       measurer~,
     )
-    let config = @pipeline.resolve_svg_config(diagram.config, measurer~)
+    let config = @pipeline.resolve_svg_config(diagram.config, measurer~, salt~)
     @pipeline.render_svg(diagram, config, fonts~)
   } catch {
     error => raise PipelineError(error)

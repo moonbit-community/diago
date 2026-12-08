@@ -101,3 +101,75 @@ test "compile_svg reports a pipeline error for an unsupported layout engine" {
     _ => fail("expected the pipeline's configuration error")
   }
 }
+
+///|
+fn svg_scope(svg : String) -> String raise {
+  guard svg.split_once(" d2-svg\"") is Some((prefix, _)) &&
+    prefix.rev_split_once("class=\"") is Some((_, scope)) else {
+    fail("expected the inner SVG scope")
+  }
+  scope.to_owned()
+}
+
+///|
+test "compile_svg scopes CSS fonts for the same source independently" {
+  let source =
+    #|a: Label { style.bold: false }
+    #|b: |md
+    #|  # Heading
+    #||
+  let first_fonts : @fonts.Resolver = fn(_) { Some(CssFamily(["serif"])) }
+  let first = @svg_compile.compile_svg(source, fonts=first_fonts)
+  let second = @svg_compile.compile_svg(source, fonts=fn(_) {
+    Some(CssFamily(["sans-serif"]))
+  })
+  let first_scope = svg_scope(first)
+  let second_scope = svg_scope(second)
+  assert_not_eq(first_scope, second_scope)
+  assert_eq(first, @svg_compile.compile_svg(source, fonts=first_fonts))
+  assert_true(first.contains(".\{first_scope} .text {\n\tfont-family: serif;"))
+  assert_true(
+    second.contains(".\{second_scope} .text {\n\tfont-family: sans-serif;"),
+  )
+  assert_true(first.contains(".\{first_scope} .md"))
+  assert_true(second.contains(".\{second_scope} .md"))
+  assert_false(first.contains(".\{second_scope} "))
+  assert_false(second.contains(".\{first_scope} "))
+}
+
+///|
+test "compile_svg gives external font faces distinct names" {
+  let source = "a: { style.bold: false }"
+  let first = @svg_compile.compile_svg(source, fonts=fn(_) {
+    Some(Url("https://example.test/first.woff2"))
+  })
+  let second = @svg_compile.compile_svg(source, fonts=fn(_) {
+    Some(Url("https://example.test/second.woff2"))
+  })
+  let first_scope = svg_scope(first)
+  let second_scope = svg_scope(second)
+  assert_not_eq(first_scope, second_scope)
+  assert_true(
+    first.contains("@font-face {\n\tfont-family: \{first_scope}-font-regular;"),
+  )
+  assert_true(
+    second.contains(
+      "@font-face {\n\tfont-family: \{second_scope}-font-regular;",
+    ),
+  )
+}
+
+///|
+test "compile_svg accepts a salt to distinguish otherwise identical instances" {
+  let source =
+    #|vars.d2-config.salt: from-source
+    #|a: Label
+  let fonts : @fonts.Resolver = fn(_) { Some(CssFamily(["system-ui"])) }
+  let from_source = @svg_compile.compile_svg(source, fonts~)
+  assert_eq(
+    from_source,
+    @svg_compile.compile_svg(source, fonts~, salt="from-source"),
+  )
+  let instance = @svg_compile.compile_svg(source, fonts~, salt="instance")
+  assert_not_eq(svg_scope(from_source), svg_scope(instance))
+}
