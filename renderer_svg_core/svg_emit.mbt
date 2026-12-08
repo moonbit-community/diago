@@ -32,12 +32,13 @@ let d2_base_stylesheet : String =
 priv struct SvgOutput {
   document : @svg.Svg
   classes : @hashset.HashSet[String]
+  font_faces : @hashset.HashSet[@fonts.Face]
   paths : Array[String]?
 }
 
 ///|
 fn SvgOutput::new(document : @svg.Svg, paths? : Array[String]) -> SvgOutput {
-  { document, classes: HashSet([]), paths, }
+  { document, classes: HashSet([]), font_faces: HashSet([]), paths, }
 }
 
 ///|
@@ -55,9 +56,10 @@ fn SvgOutput::add_path(self : SvgOutput, path : (String, String)) -> Unit {
 }
 
 ///|
-fn SvgOutput::record_classes(self : SvgOutput, classes : String) -> Unit {
-  for cls in classes.split(" ") {
-    self.classes.insert(cls.to_owned())
+fn SvgOutput::use_font(self : SvgOutput, face : @fonts.Face) -> Unit {
+  self.font_faces.insert(face)
+  if face is (MonoBold | MonoItalic) {
+    self.font_faces.insert(MonoRegular)
   }
 }
 
@@ -366,106 +368,104 @@ let d2_optional_styles : Array[(String, String)] = [
 ]
 
 ///|
+fn d2_font_css(face : @fonts.Face) -> (String, String?) {
+  match face {
+    SansRegular => ("regular", Some("text"))
+    SansSemibold => ("semibold", None)
+    SansBold => ("bold", Some("text-bold"))
+    SansItalic => ("italic", Some("text-italic"))
+    MonoRegular => ("mono", Some("text-mono"))
+    MonoBold => ("mono-bold", Some("text-mono-bold"))
+    MonoItalic => ("mono-italic", Some("text-mono-italic"))
+  }
+}
+
+///|
 priv enum SvgFontSource {
   Declaration(String)
-  FileUrl(String)
+  FaceUrl(String)
 }
 
 ///|
 fn d2_font_styles(
   diagram_hash : String,
-  classes : @hashset.HashSet[String],
+  svg : SvgOutput,
   corpus : String,
   fonts : @fonts.Resolver,
   family_styles : Map[String, String],
 ) -> (String, String) raise @render_api.RenderError {
-  let used_fonts : Array[(String, String, SvgFontSource)] = []
-  fn resolve_font(
-    face : @fonts.Face,
-    suffix : String,
-    selector : String,
-  ) raise @render_api.RenderError {
+  let base_faces : Array[@fonts.Face] = [SansRegular, SansSemibold]
+  let other_faces : Array[@fonts.Face] = [
+    SansBold,
+    SansItalic,
+    MonoRegular,
+    MonoBold,
+    MonoItalic,
+  ]
+  let sources : Map[@fonts.Face, SvgFontSource] = Map([])
+  let fingerprint = StringBuilder()
+  for face in [..base_faces, ..other_faces] {
+    if !svg.font_faces.contains(face) {
+      continue
+    }
     let source = match fonts(face) {
       Some(CssFamily(names)) => Declaration(css_family_declaration(names, face))
-      Some(Ttf(data)) => FileUrl(d2_subset_font_data_url(data, corpus))
+      Some(Ttf(data)) => FaceUrl(d2_subset_font_data_url(data, corpus))
       Some(Url(url)) => {
         if url.is_empty() {
           raise @render_api.render_failed("empty URL for font '\{face.name()}'")
         }
-        FileUrl(css_string_content(url))
+        FaceUrl(css_string_content(url))
       }
       None => raise @render_api.render_failed("missing font '\{face.name()}'")
     }
-    used_fonts.push((suffix, selector, source))
-  }
-  if classes.contains("text") || classes.contains("md") {
-    resolve_font(SansRegular, "regular", "text")
-  }
-  if classes.contains("md") {
-    resolve_font(SansSemibold, "semibold", "")
-  }
-  let base_font_count = used_fonts.length()
-  let other_fonts : Array[(@fonts.Face, String, String)] = [
-    (SansBold, "bold", "text-bold"),
-    (SansItalic, "italic", "text-italic"),
-    (MonoRegular, "mono", "text-mono"),
-    (MonoBold, "mono-bold", "text-mono-bold"),
-    (MonoItalic, "mono-italic", "text-mono-italic"),
-  ]
-  // Preserve the regular monospace fallback when a bold or italic face is used.
-  let mono_variant = classes.contains("text-mono-bold") ||
-    classes.contains("text-mono-italic")
-  for (face, suffix, class_name) in other_fonts {
-    if classes.contains(class_name) || (face == MonoRegular && mono_variant) {
-      resolve_font(face, suffix, class_name)
+    let (suffix, _) = d2_font_css(face)
+    let (kind, value) = match source {
+      Declaration(css) => {
+        family_styles[suffix] = css
+        ("css", css)
+      }
+      FaceUrl(url) => ("url", url)
     }
+    fingerprint.write_string("\{suffix}:\{kind}:\{value.length()}:\{value}")
+    sources[face] = source
   }
-  let scope = if used_fonts.is_empty() {
+  let scope = if sources.is_empty() {
     diagram_hash
   } else {
-    let fingerprint = StringBuilder()
-    for (suffix, _, source) in used_fonts {
-      let (kind, value) = match source {
-        Declaration(css) => ("css", css)
-        FileUrl(url) => ("url", url)
-      }
-      fingerprint.write_string("\{suffix}:\{kind}:\{value.length()}:\{value}")
-    }
     let digest = @crypto.bytes_to_hex_string(
       @crypto.sha256(@utf8.encode(fingerprint.to_string())),
     )
     "\{diagram_hash}-f\{digest[:24]}"
   }
   let out = StringBuilder()
-  fn write_font(font : (String, String, SvgFontSource)) -> Unit {
-    let (suffix, selector, source) = font
+  fn write_font(face : @fonts.Face) -> Unit {
+    guard sources.get(face) is Some(source) else { return }
+    let (suffix, selector) = d2_font_css(face)
     let family = "\{scope}-font-\{suffix}"
     let declaration = match source {
-      Declaration(css) => {
-        family_styles[suffix] = css
-        css
-      }
-      FileUrl(_) => "font-family: \"\{family}\";"
+      Declaration(css) => css
+      FaceUrl(_) => "font-family: \"\{family}\";"
     }
-    if selector != "" {
-      out.write_string("\n.\{scope} .\{selector} {\n\t\{declaration}\n}")
+    if selector is Some(cls) {
+      out.write_string("\n.\{scope} .\{cls} {\n\t\{declaration}\n}")
     }
-    if source is FileUrl(url) {
+    if source is FaceUrl(url) {
       out.write_string(
         "\n@font-face {\n\tfont-family: \{family};\n\tsrc: url(\"\{url}\");\n}",
       )
     }
   }
-  for font in used_fonts[:base_font_count] {
-    write_font(font)
+  for face in base_faces {
+    write_font(face)
   }
   for (class_name, css) in d2_optional_styles {
-    if classes.contains(class_name) {
+    if svg.classes.contains(class_name) {
       out.write_string(css)
     }
   }
-  for font in used_fonts[base_font_count:] {
-    write_font(font)
+  for face in other_faces {
+    write_font(face)
   }
   (scope, cdata_style(out.to_string()))
 }
@@ -1911,15 +1911,31 @@ fn d2_text_element(
   text : String,
   line_height : Double,
   fill : String,
-  font_class : String,
+  face : @fonts.Face,
   font_size : Int32,
   theme : @themes.Theme,
   inline_theme : Bool,
   text_anchor~ : String = "middle",
   fill_class_token~ : String? = None,
+  underline~ : Bool = false,
+  link~ : Bool = false,
 ) -> String {
-  svg.record_classes(font_class)
-  let classes : Array[String] = [font_class]
+  svg.use_font(face)
+  let (_, selector) = d2_font_css(face)
+  let classes = match selector {
+    Some(cls) => [cls]
+    None => []
+  }
+  if underline {
+    svg.classes.insert("text-underline")
+    classes.push("text-underline")
+  }
+  if link {
+    svg.classes.insert("text-underline")
+    svg.classes.insert("text-link")
+    classes.push("text-underline")
+    classes.push("text-link")
+  }
   match fill_class_token {
     Some(token) => if token != "" { classes.push("fill-\{token}") }
     None =>
@@ -1982,24 +1998,19 @@ fn d2_group_open(
 }
 
 ///|
-fn d2_font_class_name(
+fn d2_font_face(
   is_mono : Bool,
   is_bold : Bool,
   is_italic : Bool,
-  underline : Bool,
-) -> String {
-  let font_class = if is_mono { "text-mono" } else { "text" }
-  let sb = StringBuilder()
-  sb.write_string(font_class)
-  if is_bold {
-    sb.write_string("-bold")
-  } else if is_italic {
-    sb.write_string("-italic")
+) -> @fonts.Face {
+  match (is_mono, is_bold, is_italic) {
+    (true, true, _) => MonoBold
+    (true, false, true) => MonoItalic
+    (true, false, false) => MonoRegular
+    (false, true, _) => SansBold
+    (false, false, true) => SansItalic
+    (false, false, false) => SansRegular
   }
-  if underline {
-    sb.write_string(" text-underline")
-  }
-  sb.to_string()
 }
 
 ///|
@@ -2340,7 +2351,7 @@ fn emit_svg_document(
   let family_styles : Map[String, String] = Map([])
   let (scope, font_styles) = d2_font_styles(
     assets.diagram_hash,
-    svg.classes,
+    svg,
     graph.get_corpus(),
     fonts,
     family_styles,

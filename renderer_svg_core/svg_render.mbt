@@ -4224,16 +4224,16 @@ fn include_object_wrapper_class(cls : String) -> Bool {
 fn SvgOutput::record_raw_html(self : SvgOutput, html : String) -> Unit {
   // Raw HTML is an input fragment. CommonMark's structured nodes are handled
   // by the render callbacks below.
-  let triggers = [
-    ("text-bold", ["<b>", "<strong>", "class=\"text-bold"]),
-    ("text-italic", ["<em>", "<dfn>", "class=\"text-italic"]),
-    ("text-mono", ["<pre>", "<code>", "<kbd>", "<samp>", "class=\"text-mono"]),
-    ("text-mono-bold", ["class=\"text-mono-bold"]),
-    ("text-mono-italic", ["class=\"text-mono-italic"]),
+  let triggers : Array[(@fonts.Face, Array[String])] = [
+    (SansBold, ["<b>", "<strong>", "class=\"text-bold"]),
+    (SansItalic, ["<em>", "<dfn>", "class=\"text-italic"]),
+    (MonoRegular, ["<pre>", "<code>", "<kbd>", "<samp>", "class=\"text-mono"]),
+    (MonoBold, ["class=\"text-mono-bold"]),
+    (MonoItalic, ["class=\"text-mono-italic"]),
   ]
-  for (class_name, fragments) in triggers {
+  for (face, fragments) in triggers {
     if fragments.any(fragment => html.contains(fragment)) {
-      self.classes.insert(class_name)
+      self.use_font(face)
     }
   }
   for (class_name, _) in d2_optional_styles {
@@ -4245,13 +4245,14 @@ fn SvgOutput::record_raw_html(self : SvgOutput, html : String) -> Unit {
 
 ///|
 fn render_markdown_xhtml(svg : SvgOutput, source : String) -> String raise {
-  svg.classes.insert("md")
+  svg.use_font(SansRegular)
+  svg.use_font(SansSemibold)
   let tracking = @cmark_renderer.Renderer::new(
     inline=fn(_, inline) {
       match inline {
-        StrongEmphasis(_) => svg.classes.insert("text-bold")
-        Emphasis(_) => svg.classes.insert("text-italic")
-        CodeSpan(_) => svg.classes.insert("text-mono")
+        StrongEmphasis(_) => svg.use_font(SansBold)
+        Emphasis(_) => svg.use_font(SansItalic)
+        CodeSpan(_) => svg.use_font(MonoRegular)
         RawHtml({ v, .. }) =>
           for line in v.0 {
             svg.record_raw_html(line.node.v)
@@ -4262,7 +4263,7 @@ fn render_markdown_xhtml(svg : SvgOutput, source : String) -> String raise {
     },
     block=fn(_, block) {
       match block {
-        CodeBlock(_) => svg.classes.insert("text-mono")
+        CodeBlock(_) => svg.use_font(MonoRegular)
         HtmlBlock({ v, .. }) =>
           for line in v.0 {
             svg.record_raw_html(line.v)
@@ -5601,12 +5602,6 @@ fn render_svg_object(
           .build(),
         )
       }
-      let font_class = d2_font_class_name(
-        is_mono,
-        is_bold,
-        is_italic,
-        style_bool(obj.style.underline, false),
-      )
       svg.add(
         d2_text_element(
           svg,
@@ -5615,10 +5610,11 @@ fn render_svg_object(
           label_text,
           label_height,
           text_color,
-          font_class,
+          d2_font_face(is_mono, is_bold, is_italic),
           font_size,
           theme,
           !use_css_theme_vars,
+          underline=style_bool(obj.style.underline, false),
         ),
       )
     }
@@ -5817,7 +5813,7 @@ fn render_svg_sql_table(
           label,
           header_dims.height,
           header_text_color,
-          "text",
+          SansRegular,
           header_font_size,
           theme,
           !use_css_theme_vars,
@@ -5843,7 +5839,7 @@ fn render_svg_sql_table(
             col_name,
             base_font_size.to_double(),
             name_text_color,
-            "text",
+            SansRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
@@ -5859,7 +5855,7 @@ fn render_svg_sql_table(
             child.label,
             base_font_size.to_double(),
             type_text_color,
-            "text",
+            SansRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
@@ -5876,7 +5872,7 @@ fn render_svg_sql_table(
             constraint,
             base_font_size.to_double(),
             constraint_text_color,
-            "text",
+            SansRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
@@ -6115,7 +6111,7 @@ fn render_svg_class(
       header_text.write_string(">")
       header_text.write_string(@svg.escape_xml(label))
       header_text.write_string("</text>")
-      svg.classes.insert("text-mono")
+      svg.use_font(MonoRegular)
       svg.add(header_text.to_string())
       let mut row_top = box.y + header_height
       for m in fields {
@@ -6130,7 +6126,7 @@ fn render_svg_class(
             m.visibility,
             base_font_size.to_double(),
             visibility_color,
-            "text-mono",
+            MonoRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
@@ -6138,11 +6134,6 @@ fn render_svg_class(
             fill_class_token=visibility_token,
           ),
         )
-        let name_font_class = if m.underline {
-          "text-mono text-underline"
-        } else {
-          "text-mono"
-        }
         svg.add(
           d2_text_element(
             svg,
@@ -6151,12 +6142,13 @@ fn render_svg_class(
             m.name,
             base_font_size.to_double(),
             name_color,
-            name_font_class,
+            MonoRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
             text_anchor="start",
             fill_class_token=name_token,
+            underline=m.underline,
           ),
         )
         svg.add(
@@ -6167,7 +6159,7 @@ fn render_svg_class(
             m.type_name,
             base_font_size.to_double(),
             type_color,
-            "text-mono",
+            MonoRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
@@ -6214,7 +6206,7 @@ fn render_svg_class(
             m.visibility,
             base_font_size.to_double(),
             visibility_color,
-            "text-mono",
+            MonoRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
@@ -6222,11 +6214,6 @@ fn render_svg_class(
             fill_class_token=visibility_token,
           ),
         )
-        let name_font_class = if m.underline {
-          "text-mono text-underline"
-        } else {
-          "text-mono"
-        }
         svg.add(
           d2_text_element(
             svg,
@@ -6235,12 +6222,13 @@ fn render_svg_class(
             m.name,
             base_font_size.to_double(),
             name_color,
-            name_font_class,
+            MonoRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
             text_anchor="start",
             fill_class_token=name_token,
+            underline=m.underline,
           ),
         )
         svg.add(
@@ -6251,7 +6239,7 @@ fn render_svg_class(
             m.type_name,
             base_font_size.to_double(),
             type_color,
-            "text-mono",
+            MonoRegular,
             base_font_size,
             theme,
             !use_css_theme_vars,
@@ -6357,7 +6345,7 @@ fn render_svg_code(
             .attr("y", y_em)
             .raw(raw_with_newline)
             .build()
-          svg.classes.insert("text-mono")
+          svg.use_font(MonoRegular)
           svg.add(text)
         }
         svg.document.close_group()
@@ -6439,10 +6427,11 @@ fn code_line_svg_raw(
   let normalized = code_language_from_tag(language)
   let sb = StringBuilder()
   for token in code_tokenize_line(line, normalized) {
-    let class_name = code_token_class(token.kind, is_dark)
-    if svg is Some(output) && class_name is Some(cls) {
-      output.classes.insert(cls)
+    let face = code_token_font(token.kind, is_dark)
+    if svg is Some(output) && face is Some(face) {
+      output.use_font(face)
     }
+    let class_name = face.bind(face => d2_font_css(face).1)
     code_write_span(
       sb,
       token.text,
@@ -8021,25 +8010,13 @@ fn code_token_fill(kind : CodeTokenKind, is_dark : Bool) -> String? {
 }
 
 ///|
-fn code_token_class(kind : CodeTokenKind, is_dark : Bool) -> String? {
-  if is_dark {
-    match kind {
-      Comment => Some("text-mono-italic")
-      Operator | OperatorWord => Some("text-mono-bold")
-      _ => None
-    }
-  } else {
-    match kind {
-      Comment => Some("text-mono-italic")
-      Keyword
-      | KeywordDeclaration
-      | KeywordType
-      | NameFunction
-      | NameClass
-      | Operator
-      | OperatorWord => Some("text-mono-bold")
-      _ => None
-    }
+fn code_token_font(kind : CodeTokenKind, is_dark : Bool) -> @fonts.Face? {
+  match kind {
+    Comment => Some(MonoItalic)
+    Operator | OperatorWord => Some(MonoBold)
+    Keyword | KeywordDeclaration | KeywordType | NameFunction | NameClass if !is_dark =>
+      Some(MonoBold)
+    _ => None
   }
 }
 
@@ -9976,7 +9953,7 @@ fn render_edge_arrowhead_label(
           text,
           dims.height,
           fill,
-          "text-italic",
+          SansItalic,
           font_size,
           theme,
           !use_css_theme_vars,
@@ -10151,15 +10128,14 @@ fn render_svg_edge(
           theme,
           use_css_theme_vars,
         )
-        let mut font_class = d2_font_class_name(
+        let face = d2_font_face(
           theme.rules.mono || style_is_mono(edge.style.font),
           style_bool(edge.style.bold, false),
           style_bool(edge.style.italic, true),
-          style_bool(edge.style.underline, false),
         )
+        let underline = style_bool(edge.style.underline, false)
         let text = match non_empty_string(edge.link) {
-          Some(link) => {
-            font_class = font_class + " text-underline text-link"
+          Some(link) =>
             @xml_emit.Element::new("a")
             .attr("href", link)
             .attr("xlink:href", link)
@@ -10171,15 +10147,16 @@ fn render_svg_edge(
                 edge.label,
                 label_box.height,
                 "",
-                font_class,
+                face,
                 label_font_size,
                 theme,
                 false,
                 fill_class_token=Some(""),
+                underline~,
+                link=true,
               ),
             )
             .build()
-          }
           None =>
             d2_text_element(
               svg,
@@ -10188,10 +10165,11 @@ fn render_svg_edge(
               edge.label,
               label_box.height,
               text_color,
-              font_class,
+              face,
               label_font_size,
               theme,
               !use_css_theme_vars,
+              underline~,
             )
         }
         svg.add(text)
