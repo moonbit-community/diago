@@ -13,7 +13,7 @@
 // limitations under the License.
 
 ///|
-const CLI_VERSION : String = "0.6.4"
+const CLI_VERSION : String = "0.6.5"
 
 ///|
 async fn execute_cli_request(request : CliRequest) -> Result[Unit, String] {
