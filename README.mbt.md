@@ -84,20 +84,23 @@ source-to-SVG example that loads matching fonts before layout.
 ### Browser SVG with CSS font stacks
 
 Import `moonbit-community/diago/svg_compile/browser` to compile source for
-inline display in a browser. The same family lists drive Canvas text
-measurement and the SVG's CSS. Specify unquoted family names in fallback
-order and load any custom fonts before compiling.
+inline display in a browser. Pass two resolved `font-family` values, such as
+the value of `getComputedStyle(element).fontFamily`. The browser parses the
+stacks and Diago uses them for both Canvas measurement and SVG rendering.
 
 ```moonbit nocheck
 ///|
-let svg = @browser.compile_svg(source, sans=["system-ui", "sans-serif"], mono=[
-  "ui-monospace", "monospace",
-])
+let svg = @browser.compile_svg_from_css(
+  source,
+  sans="Inter, system-ui, sans-serif",
+  mono="\"JetBrains Mono\", monospace",
+)
 ```
 
-Use `salt="instance-id"` when otherwise identical diagrams need distinct SVG
-resource IDs. The browser entry point uses host fonts without embedding font
-files.
+Load any custom fonts before compiling. Use `@browser.compile_svg` if you
+already have ordered arrays of unquoted family names. Both entry points
+accept `salt="instance-id"` to distinguish otherwise identical SVGs and
+reference host fonts without embedding font files.
 
 ### SVG with caller-provided fonts
 

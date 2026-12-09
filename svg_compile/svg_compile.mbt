@@ -16,6 +16,24 @@ pub fn compile_svg(
   import_resolver~ : @ir.ImportResolver? = None,
   salt? : String,
 ) -> String raise SvgCompileError {
+  compile_svg_with_fonts(
+    source,
+    fonts=Sources(fonts),
+    measurer~,
+    import_resolver~,
+    salt?,
+  )
+}
+
+///|
+#internal(diago)
+pub fn compile_svg_with_fonts(
+  source : String,
+  fonts~ : @font_css.Resolver,
+  measurer~ : @fonts.Measurer? = None,
+  import_resolver~ : @ir.ImportResolver? = None,
+  salt? : String,
+) -> String raise SvgCompileError {
   let compiled = @compiler.compile_graph_with_imports(
     "diagram",
     source,
@@ -30,7 +48,7 @@ pub fn compile_svg(
       measurer~,
     )
     let config = @pipeline.resolve_svg_config(diagram.config, measurer~, salt~)
-    @pipeline.render_svg(diagram, config, fonts~)
+    @pipeline.render_svg_with_fonts(diagram, config, fonts~)
   } catch {
     error => raise PipelineError(error)
   }
