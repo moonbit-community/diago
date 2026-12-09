@@ -8,6 +8,11 @@ fn css_family_declaration(
       "empty CSS font family for '\{face.name()}'",
     )
   }
+  css_family_style(families, face)
+}
+
+///|
+fn css_family_style(families : String, face : @fonts.Face) -> String {
   let style = match face {
     SansBold | MonoBold => "font-weight: bold;"
     SansSemibold => "font-weight: 600;"

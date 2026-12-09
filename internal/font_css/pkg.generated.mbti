@@ -1,14 +1,26 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "moonbit-community/diago/internal/font_css"
 
+import {
+  "moonbit-community/diago/fonts",
+}
+
 // Values
+pub fn[T] family_for_face(@fonts.Face, sans~ : T, mono~ : T) -> T
+
 pub fn family_list(ArrayView[String]) -> String?
+
+pub fn shorthand(@fonts.Face, Int32, String) -> String
 
 pub fn string_content(String, xml_safe? : Bool) -> String
 
 // Errors
 
 // Types and methods
+pub(all) enum Resolver {
+  Sources((@fonts.Face) -> @fonts.Source?)
+  CssStacks((@fonts.Face) -> String)
+}
 
 // Type aliases
 

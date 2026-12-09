@@ -2516,6 +2516,16 @@ pub fn render_svg(
   config : SvgConfig,
   fonts~ : @fonts.Resolver,
 ) -> String raise @render_api.RenderError {
+  render_svg_with_fonts(graph, config, fonts=Sources(fonts))
+}
+
+///|
+#internal(diago)
+pub fn render_svg_with_fonts(
+  graph : Diagram,
+  config : SvgConfig,
+  fonts~ : @font_css.Resolver,
+) -> String raise @render_api.RenderError {
   if graph.shapes.any(fn(shape) { shape.language == Some("latex") }) {
     raise UnsupportedFormat("LaTeX labels are not supported")
   }

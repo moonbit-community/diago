@@ -106,15 +106,10 @@ pub fn measurer_for_families(
     raise InvalidMonoFamilies
   }
   measurer(fn(face, size) {
-    let (style, family) = match face {
-      SansRegular => ("", sans)
-      SansBold => ("bold ", sans)
-      SansSemibold => ("600 ", sans)
-      SansItalic => ("italic ", sans)
-      MonoRegular => ("", mono)
-      MonoBold => ("bold ", mono)
-      MonoItalic => ("italic ", mono)
-    }
-    "\{style}\{size}px \{family}"
+    @font_css.shorthand(
+      face,
+      size,
+      @font_css.family_for_face(face, sans~, mono~),
+    )
   })
 }

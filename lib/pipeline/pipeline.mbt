@@ -137,6 +137,16 @@ pub fn render_svg(
   render_config : @renderer_svg_core.SvgConfig,
   fonts~ : @fonts.Resolver,
 ) -> String raise LibError {
+  render_svg_with_fonts(diagram, render_config, fonts=Sources(fonts))
+}
+
+///|
+#internal(diago)
+pub fn render_svg_with_fonts(
+  diagram : @diagram.Diagram,
+  render_config : @renderer_svg_core.SvgConfig,
+  fonts~ : @font_css.Resolver,
+) -> String raise LibError {
   if diagram.shapes.is_empty() {
     return ""
   }
@@ -145,7 +155,7 @@ pub fn render_svg(
     render_config.dark_theme_id,
     render_config.sketch,
   )
-  @renderer_svg_core.render(diagram, render_config, fonts~) catch {
+  @renderer_svg_core.render_svg_with_fonts(diagram, render_config, fonts~) catch {
     e => raise RenderError(e.to_string())
   }
 }

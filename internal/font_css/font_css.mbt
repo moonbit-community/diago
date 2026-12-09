@@ -46,3 +46,28 @@ pub fn string_content(value : String, xml_safe~ : Bool = false) -> String {
   }
   output.to_string()
 }
+
+///|
+pub(all) enum Resolver {
+  Sources(@fonts.Resolver)
+  CssStacks((@fonts.Face) -> String)
+}
+
+///|
+pub fn[T] family_for_face(face : @fonts.Face, sans~ : T, mono~ : T) -> T {
+  match face {
+    SansRegular | SansBold | SansSemibold | SansItalic => sans
+    MonoRegular | MonoBold | MonoItalic => mono
+  }
+}
+
+///|
+pub fn shorthand(face : @fonts.Face, size : Int32, family : String) -> String {
+  let style = match face {
+    SansRegular | MonoRegular => ""
+    SansBold | MonoBold => "bold "
+    SansSemibold => "600 "
+    SansItalic | MonoItalic => "italic "
+  }
+  "\{style}\{size}px \{family}"
+}

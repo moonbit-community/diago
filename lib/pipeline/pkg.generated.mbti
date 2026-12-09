@@ -6,6 +6,7 @@ import {
   "moonbit-community/diago/engine_api",
   "moonbit-community/diago/fonts",
   "moonbit-community/diago/graph",
+  "moonbit-community/diago/internal/font_css",
   "moonbit-community/diago/renderer_svg_core",
   "moonbitlang/core/debug",
 }
@@ -14,6 +15,8 @@ import {
 pub fn compile_diagram(@graph.GraphInput, @diagram.Config?, layout_engine? : LayoutEngine, direction? : @engine_api.Direction, target_spec? : String?, theme_name? : String?, layout_plugin? : LayoutPlugin?, route_plugin? : RoutePlugin?, measurer? : @fonts.Measurer?) -> @diagram.Diagram raise LibError
 
 pub fn render_svg(@diagram.Diagram, @renderer_svg_core.SvgConfig, fonts~ : (@fonts.Face) -> @fonts.Source?) -> String raise LibError
+
+pub fn render_svg_with_fonts(@diagram.Diagram, @renderer_svg_core.SvgConfig, fonts~ : @font_css.Resolver) -> String raise LibError
 
 pub fn resolve_svg_config(@diagram.Config?, theme_name? : String?, dark_theme_id? : Int32?, sketch? : Bool?, pad? : Double?, center? : Bool?, theme_overrides? : @diagram.ThemeOverrides?, dark_theme_overrides? : @diagram.ThemeOverrides?, scale? : Double?, no_xml_tag? : Bool?, salt? : String?, omit_version? : Bool?, measurer? : @fonts.Measurer?) -> @renderer_svg_core.SvgConfig
 

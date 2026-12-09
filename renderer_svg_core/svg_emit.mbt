@@ -391,7 +391,7 @@ fn d2_font_styles(
   diagram_hash : String,
   svg : SvgOutput,
   corpus : String,
-  fonts : @fonts.Resolver,
+  fonts : @font_css.Resolver,
   family_styles : Map[String, String],
 ) -> (String, String) raise @render_api.RenderError {
   let base_faces : Array[@fonts.Face] = [SansRegular, SansSemibold]
@@ -408,16 +408,24 @@ fn d2_font_styles(
     if !svg.font_faces.contains(face) {
       continue
     }
-    let source = match fonts(face) {
-      Some(CssFamily(names)) => Declaration(css_family_declaration(names, face))
-      Some(Ttf(data)) => FaceUrl(d2_subset_font_data_url(data, corpus))
-      Some(Url(url)) => {
-        if url.is_empty() {
-          raise @render_api.render_failed("empty URL for font '\{face.name()}'")
+    let source = match fonts {
+      CssStacks(family) => Declaration(css_family_style(family(face), face))
+      Sources(resolve) =>
+        match resolve(face) {
+          Some(CssFamily(names)) =>
+            Declaration(css_family_declaration(names, face))
+          Some(Ttf(data)) => FaceUrl(d2_subset_font_data_url(data, corpus))
+          Some(Url(url)) => {
+            if url.is_empty() {
+              raise @render_api.render_failed(
+                "empty URL for font '\{face.name()}'",
+              )
+            }
+            FaceUrl(@font_css.string_content(url))
+          }
+          None =>
+            raise @render_api.render_failed("missing font '\{face.name()}'")
         }
-        FaceUrl(@font_css.string_content(url))
-      }
-      None => raise @render_api.render_failed("missing font '\{face.name()}'")
     }
     let (suffix, _) = d2_font_css(face)
     let (kind, value) = match source {
@@ -595,6 +603,7 @@ fn replace_all(text : String, old : String, new : String) -> String {
 fn d2_markdown_styles(
   scope : String,
   family_styles : Map[String, String],
+  cdata~ : Bool,
 ) -> String {
   let template = replace_all(markdown_css_template, ".md", ".\{scope} .md")
   let css = StringBuilder()
@@ -647,6 +656,9 @@ fn d2_markdown_styles(
         "\{md} :is(\{selectors}) \{code} { font-weight: 400; font-style: normal; }\n",
       )
     }
+  }
+  if cdata {
+    return cdata_style(css.to_string())
   }
   // Keep CSS bytes unescaped to match the reference markdown style emission.
   @xml_emit.Element::new("style")
@@ -2325,7 +2337,7 @@ fn emit_svg_document(
   background_count : Int32,
   config : SvgConfig,
   assets : SvgEmitAssets,
-  fonts : @fonts.Resolver,
+  fonts : @font_css.Resolver,
 ) -> String raise @render_api.RenderError {
   let document = svg.document
   let width = d2_ceil_to_int(document.width())
@@ -2383,7 +2395,10 @@ fn emit_svg_document(
     ),
   )
   if assets.has_markdown_shape {
-    sb.write_string(d2_markdown_styles(scope, family_styles))
+    // Browser CSS serialization may leave XML delimiters inside family names.
+    sb.write_string(
+      d2_markdown_styles(scope, family_styles, cdata=fonts is CssStacks(_)),
+    )
   }
   for style in assets.style_blocks {
     sb.write_string(cdata_style(style))

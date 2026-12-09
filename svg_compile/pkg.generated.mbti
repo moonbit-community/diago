@@ -4,6 +4,7 @@ package "moonbit-community/diago/svg_compile"
 import {
   "moonbit-community/diago/compiler",
   "moonbit-community/diago/fonts",
+  "moonbit-community/diago/internal/font_css",
   "moonbit-community/diago/ir",
   "moonbit-community/diago/lib/pipeline",
   "moonbitlang/core/debug",
@@ -11,6 +12,8 @@ import {
 
 // Values
 pub fn compile_svg(String, fonts~ : (@fonts.Face) -> @fonts.Source?, measurer? : @fonts.Measurer?, import_resolver? : @ir.ImportResolver?, salt? : String) -> String raise SvgCompileError
+
+pub fn compile_svg_with_fonts(String, fonts~ : @font_css.Resolver, measurer? : @fonts.Measurer?, import_resolver? : @ir.ImportResolver?, salt? : String) -> String raise SvgCompileError
 
 // Errors
 #derive(@debug.Debug)
