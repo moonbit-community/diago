@@ -23,7 +23,8 @@ pub struct RailwayEngine {
 }
 
 ///|
-pub fn RailwayEngine::new() -> RailwayEngine {
+#alias(new, pending_deprecated="Use `RailwayEngine(...)` instead")
+pub fn RailwayEngine::RailwayEngine() -> RailwayEngine {
   { _marker: (), }
 }
 

@@ -27,7 +27,8 @@ pub struct ElkEngine {
 }
 
 ///|
-pub fn ElkEngine::new() -> ElkEngine {
+#alias(new, pending_deprecated="Use `ElkEngine(...)` instead")
+pub fn ElkEngine::ElkEngine() -> ElkEngine {
   { _marker: (), }
 }
 

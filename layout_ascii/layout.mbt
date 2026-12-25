@@ -42,7 +42,8 @@ pub struct AsciiLayoutConfig {
 }
 
 ///|
-pub fn AsciiLayoutConfig::new() -> AsciiLayoutConfig {
+#alias(new, pending_deprecated="Use `AsciiLayoutConfig(...)` instead")
+pub fn AsciiLayoutConfig::AsciiLayoutConfig() -> AsciiLayoutConfig {
   {
     min_box_width: 6,
     box_height: 4,

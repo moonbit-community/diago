@@ -157,7 +157,8 @@ pub struct Legend {
 
 ///|
 /// Create a new legend with default settings
-pub fn Legend::new() -> Legend {
+#alias(new, pending_deprecated="Use `Legend(...)` instead")
+pub fn Legend::Legend() -> Legend {
   {
     title: None,
     position: BottomRight,

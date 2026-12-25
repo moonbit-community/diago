@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/ascii"
 
 import {
@@ -89,6 +89,8 @@ pub struct Grid {
   height : Int32
   cells : Array[Array[Char]]
 }
+#alias(new, pending_deprecated)
+pub fn Grid::Grid(Int32, Int32) -> Self
 pub fn Grid::ascii_rect(Self, Int32, Int32, Int32, Int32) -> Unit
 pub fn Grid::box_rect(Self, Int32, Int32, Int32, Int32, CharSet) -> Unit
 pub fn Grid::contains_alphanumeric(Self, Int32, Int32) -> Bool
@@ -100,7 +102,6 @@ pub fn Grid::get_width(Self) -> Int32
 pub fn Grid::hline(Self, Int32, Int32, Int32, Char) -> Unit
 pub fn Grid::is_in_bounds(Self, Int32, Int32) -> Bool
 pub fn Grid::line(Self, Int32, Int32, Int32, Int32, Char, Char, Char, Char) -> Unit
-pub fn Grid::new(Int32, Int32) -> Self
 #deprecated
 pub fn Grid::output(Self, &Logger) -> Unit
 pub fn Grid::rect(Self, Int32, Int32, Int32, Int32, Char, Char, Char) -> Unit

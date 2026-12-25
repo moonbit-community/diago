@@ -86,7 +86,8 @@ pub struct Waypoint {
 
 ///|
 /// Create a simple waypoint
-pub fn Waypoint::new(x : Double, y : Double) -> Waypoint {
+#alias(new, pending_deprecated="Use `Waypoint(...)` instead")
+pub fn Waypoint::Waypoint(x : Double, y : Double) -> Waypoint {
   { x, y, control: None, }
 }
 
@@ -123,7 +124,8 @@ pub struct Route {
 
 ///|
 /// Create a new empty route with default style
-pub fn Route::new() -> Route {
+#alias(new, pending_deprecated="Use `Route(...)` instead")
+pub fn Route::Route() -> Route {
   {
     style: Straight,
     waypoints: [],

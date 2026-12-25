@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/layout_svg"
 
 import {
@@ -43,7 +43,8 @@ pub struct LegendLayoutConfig {
   margin : Double
   measurer : @fonts.Measurer?
 }
-pub fn LegendLayoutConfig::new(Int32) -> Self
+#alias(new, pending_deprecated)
+pub fn LegendLayoutConfig::LegendLayoutConfig(Int32) -> Self
 #deprecated
 pub fn LegendLayoutConfig::to_repr(Self) -> @debug.Repr
 pub fn LegendLayoutConfig::with_measurer(Self, @fonts.Measurer?) -> Self

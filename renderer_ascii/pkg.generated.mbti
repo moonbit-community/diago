@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/renderer_ascii"
 
 import {
@@ -25,7 +25,8 @@ pub struct AsciiConfig {
   scale : Double
   measurer : @fonts.Measurer?
 }
-pub fn AsciiConfig::new() -> Self
+#alias(new, pending_deprecated)
+pub fn AsciiConfig::AsciiConfig() -> Self
 #deprecated
 pub fn AsciiConfig::to_repr(Self) -> @debug.Repr
 pub fn AsciiConfig::unicode() -> Self
@@ -35,8 +36,9 @@ pub fn AsciiConfig::with_measurer(Self, @fonts.Measurer?) -> Self
 pub struct AsciiRenderer {
   _marker : Unit
 }
+#alias(new, pending_deprecated)
+pub fn AsciiRenderer::AsciiRenderer() -> Self
 pub fn AsciiRenderer::format_name(Self) -> String
-pub fn AsciiRenderer::new() -> Self
 pub fn AsciiRenderer::render(Self, @diagram.Diagram) -> String raise @render_api.RenderError
 #deprecated
 pub fn AsciiRenderer::to_repr(Self) -> @debug.Repr

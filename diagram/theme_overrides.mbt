@@ -40,7 +40,8 @@ pub struct ThemeOverrides {
 }
 
 ///|
-pub fn ThemeOverrides::new() -> ThemeOverrides {
+#alias(new, pending_deprecated="Use `ThemeOverrides(...)` instead")
+pub fn ThemeOverrides::ThemeOverrides() -> ThemeOverrides {
   {
     n1: None,
     n2: None,

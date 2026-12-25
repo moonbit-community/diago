@@ -33,7 +33,8 @@ pub struct SvgShapeContext {
 
 ///|
 /// Create a new SVG shape context
-pub fn SvgShapeContext::new(
+#alias(new, pending_deprecated="Use `SvgShapeContext(...)` instead")
+pub fn SvgShapeContext::SvgShapeContext(
   svg : @svg.Svg,
   box_ : Box,
   fill : String,

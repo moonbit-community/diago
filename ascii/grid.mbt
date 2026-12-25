@@ -27,7 +27,8 @@ pub struct Grid {
 
 ///|
 /// Create a new grid filled with spaces
-pub fn Grid::new(width : Int32, height : Int32) -> Grid {
+#alias(new, pending_deprecated="Use `Grid(...)` instead")
+pub fn Grid::Grid(width : Int32, height : Int32) -> Grid {
   let cells : Array[Array[Char]] = []
   for _ in 0..<height {
     let row : Array[Char] = []

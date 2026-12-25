@@ -21,7 +21,8 @@ pub struct ParseOptions {
 }
 
 ///|
-pub fn ParseOptions::new() -> ParseOptions {
+#alias(new, pending_deprecated="Use `ParseOptions(...)` instead")
+pub fn ParseOptions::ParseOptions() -> ParseOptions {
   { import_resolver: None, }
 }
 

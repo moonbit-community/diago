@@ -117,7 +117,8 @@ pub fn unsupported(message : String) -> LayoutError {
 }
 
 ///|
-pub fn LayoutConfig::new() -> LayoutConfig {
+#alias(new, pending_deprecated="Use `LayoutConfig(...)` instead")
+pub fn LayoutConfig::LayoutConfig() -> LayoutConfig {
   {
     horizontal_spacing: 60.0,
     vertical_spacing: 100.0,

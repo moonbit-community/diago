@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/lexer"
 
 import {
@@ -26,7 +26,8 @@ pub fn LexError::not_equal(Self, Self) -> Bool
 pub fn LexError::to_repr(Self) -> @debug.Repr
 
 type Lexer
-pub fn Lexer::new(String) -> Self
+#alias(new, pending_deprecated)
+pub fn Lexer::Lexer(String) -> Self
 pub fn Lexer::tokenize(Self) -> (Array[Token], Array[LexError])
 pub fn Lexer::with_path(String, String) -> Self
 
@@ -36,9 +37,10 @@ pub struct Position {
   column : Int32
   offset : Int32
 }
+#alias(new, pending_deprecated)
+pub fn Position::Position(Int32, Int32, Int32) -> Self
 #deprecated
 pub fn Position::equal(Self, Self) -> Bool
-pub fn Position::new(Int32, Int32, Int32) -> Self
 #deprecated
 pub fn Position::not_equal(Self, Self) -> Bool
 #deprecated
@@ -51,10 +53,11 @@ pub struct Range {
   start : Position
   end : Position
 }
+#alias(new, pending_deprecated)
+pub fn Range::Range(Position, Position) -> Self
 pub fn Range::between(Self, Self) -> Self
 #deprecated
 pub fn Range::equal(Self, Self) -> Bool
-pub fn Range::new(Position, Position) -> Self
 #deprecated
 pub fn Range::not_equal(Self, Self) -> Bool
 #deprecated
@@ -79,12 +82,13 @@ pub struct Token {
   range : Range
   raw : String
 }
+#alias(new, pending_deprecated)
+pub fn Token::Token(TokenKind, Range, String) -> Self
 #deprecated
 pub fn Token::equal(Self, Self) -> Bool
 pub fn Token::is_arrow(Self) -> Bool
 pub fn Token::is_edge_op(Self) -> Bool
 pub fn Token::is_trivia(Self) -> Bool
-pub fn Token::new(TokenKind, Range, String) -> Self
 #deprecated
 pub fn Token::not_equal(Self, Self) -> Bool
 #deprecated

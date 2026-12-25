@@ -48,7 +48,8 @@ pub struct Config {
 }
 
 ///|
-pub fn Config::new() -> Config {
+#alias(new, pending_deprecated="Use `Config(...)` instead")
+pub fn Config::Config() -> Config {
   {
     sketch: None,
     theme_id: None,

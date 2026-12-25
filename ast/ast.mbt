@@ -200,12 +200,14 @@ pub struct Import {
 // ============================================================================
 
 ///|
-pub fn Map::new(range : @lexer.Range, nodes : Array[MapNode]) -> Map {
+#alias(new, pending_deprecated="Use `Map(...)` instead")
+pub fn Map::Map(range : @lexer.Range, nodes : Array[MapNode]) -> Map {
   { range, nodes, }
 }
 
 ///|
-pub fn Key::new(
+#alias(new, pending_deprecated="Use `Key(...)` instead")
+pub fn Key::Key(
   range : @lexer.Range,
   ampersand : Bool,
   not_ampersand : Bool,
@@ -230,12 +232,17 @@ pub fn Key::new(
 }
 
 ///|
-pub fn KeyPath::new(range : @lexer.Range, path : Array[StringValue]) -> KeyPath {
+#alias(new, pending_deprecated="Use `KeyPath(...)` instead")
+pub fn KeyPath::KeyPath(
+  range : @lexer.Range,
+  path : Array[StringValue],
+) -> KeyPath {
   { range, path, }
 }
 
 ///|
-pub fn Edge::new(
+#alias(new, pending_deprecated="Use `Edge(...)` instead")
+pub fn Edge::Edge(
   range : @lexer.Range,
   src : KeyPath,
   dst : KeyPath,
@@ -246,7 +253,8 @@ pub fn Edge::new(
 }
 
 ///|
-pub fn EdgeIndex::new(
+#alias(new, pending_deprecated="Use `EdgeIndex(...)` instead")
+pub fn EdgeIndex::EdgeIndex(
   range : @lexer.Range,
   index : Int32?,
   glob : Bool,
@@ -255,7 +263,8 @@ pub fn EdgeIndex::new(
 }
 
 ///|
-pub fn ArrayValue::new(
+#alias(new, pending_deprecated="Use `ArrayValue(...)` instead")
+pub fn ArrayValue::ArrayValue(
   range : @lexer.Range,
   nodes : Array[ArrayNode],
 ) -> ArrayValue {
@@ -263,7 +272,8 @@ pub fn ArrayValue::new(
 }
 
 ///|
-pub fn UnquotedString::new(
+#alias(new, pending_deprecated="Use `UnquotedString(...)` instead")
+pub fn UnquotedString::UnquotedString(
   range : @lexer.Range,
   value : Array[Interpolation],
   pattern : Array[String],
@@ -272,7 +282,8 @@ pub fn UnquotedString::new(
 }
 
 ///|
-pub fn DoubleQuotedString::new(
+#alias(new, pending_deprecated="Use `DoubleQuotedString(...)` instead")
+pub fn DoubleQuotedString::DoubleQuotedString(
   range : @lexer.Range,
   value : Array[Interpolation],
 ) -> DoubleQuotedString {
@@ -280,7 +291,8 @@ pub fn DoubleQuotedString::new(
 }
 
 ///|
-pub fn BlockString::new(
+#alias(new, pending_deprecated="Use `BlockString(...)` instead")
+pub fn BlockString::BlockString(
   range : @lexer.Range,
   quote : String,
   tag : String,
@@ -290,7 +302,8 @@ pub fn BlockString::new(
 }
 
 ///|
-pub fn Substitution::new(
+#alias(new, pending_deprecated="Use `Substitution(...)` instead")
+pub fn Substitution::Substitution(
   range : @lexer.Range,
   spread : Bool,
   path : Array[StringValue],
@@ -299,7 +312,8 @@ pub fn Substitution::new(
 }
 
 ///|
-pub fn Import::new(
+#alias(new, pending_deprecated="Use `Import(...)` instead")
+pub fn Import::Import(
   range : @lexer.Range,
   spread : Bool,
   pre : String,

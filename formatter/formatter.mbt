@@ -22,7 +22,8 @@ pub struct FormatConfig {
 }
 
 ///|
-pub fn FormatConfig::new() -> FormatConfig {
+#alias(new, pending_deprecated="Use `FormatConfig(...)` instead")
+pub fn FormatConfig::FormatConfig() -> FormatConfig {
   { indent: "  ", max_width: 80, }
 }
 

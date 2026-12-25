@@ -53,7 +53,8 @@ pub impl Show for Point with fn output(self, logger) {
 }
 
 ///|
-pub fn Box::new(x : Double, y : Double, width : Double, height : Double) -> Box {
+#alias(new, pending_deprecated="Use `Box(...)` instead")
+pub fn Box::Box(x : Double, y : Double, width : Double, height : Double) -> Box {
   { x, y, width, height, }
 }
 
@@ -63,7 +64,8 @@ pub fn Box::zero() -> Box {
 }
 
 ///|
-pub fn Point::new(x : Double, y : Double) -> Point {
+#alias(new, pending_deprecated="Use `Point(...)` instead")
+pub fn Point::Point(x : Double, y : Double) -> Point {
   { x, y, }
 }
 

@@ -23,7 +23,8 @@ pub struct AsciiRenderer {
 }
 
 ///|
-pub fn AsciiRenderer::new() -> AsciiRenderer {
+#alias(new, pending_deprecated="Use `AsciiRenderer(...)` instead")
+pub fn AsciiRenderer::AsciiRenderer() -> AsciiRenderer {
   { _marker: (), }
 }
 

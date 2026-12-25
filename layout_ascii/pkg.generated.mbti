@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/layout_ascii"
 
 import {
@@ -52,8 +52,9 @@ pub struct AsciiLayoutConfig {
   min_width : Int32
   min_height : Int32
 }
+#alias(new, pending_deprecated)
+pub fn AsciiLayoutConfig::AsciiLayoutConfig() -> Self
 pub fn AsciiLayoutConfig::from_parts(Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> Self
-pub fn AsciiLayoutConfig::new() -> Self
 #deprecated
 pub fn AsciiLayoutConfig::to_repr(Self) -> @debug.Repr
 

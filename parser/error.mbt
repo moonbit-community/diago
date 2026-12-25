@@ -42,7 +42,8 @@ pub impl Show for ParseErrors with fn output(self, logger) {
 }
 
 ///|
-pub fn ParseErrors::new() -> ParseErrors {
+#alias(new, pending_deprecated="Use `ParseErrors(...)` instead")
+pub fn ParseErrors::ParseErrors() -> ParseErrors {
   { errors: [], }
 }
 

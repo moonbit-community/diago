@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/compiler"
 
 import {
@@ -50,7 +50,8 @@ pub fn CompileResult::source_config(Self) -> @diagram.Config?
 pub struct ParseOptions {
   import_resolver : @ir.ImportResolver?
 }
-pub fn ParseOptions::new() -> Self
+#alias(new, pending_deprecated)
+pub fn ParseOptions::ParseOptions() -> Self
 pub fn ParseOptions::with_import_resolver(Self, @ir.ImportResolver?) -> Self
 
 // Type aliases

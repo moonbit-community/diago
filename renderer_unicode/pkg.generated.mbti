@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/renderer_unicode"
 
 import {
@@ -17,8 +17,9 @@ pub fn render(@diagram.Diagram) -> String
 pub struct UnicodeRenderer {
   _marker : Unit
 }
+#alias(new, pending_deprecated)
+pub fn UnicodeRenderer::UnicodeRenderer() -> Self
 pub fn UnicodeRenderer::format_name(Self) -> String
-pub fn UnicodeRenderer::new() -> Self
 pub fn UnicodeRenderer::render(Self, @diagram.Diagram) -> String raise @render_api.RenderError
 #deprecated
 pub fn UnicodeRenderer::to_repr(Self) -> @debug.Repr

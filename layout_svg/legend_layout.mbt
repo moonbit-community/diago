@@ -35,7 +35,10 @@ pub struct LegendLayoutConfig {
 }
 
 ///|
-pub fn LegendLayoutConfig::new(font_size : Int32) -> LegendLayoutConfig {
+#alias(new, pending_deprecated="Use `LegendLayoutConfig(...)` instead")
+pub fn LegendLayoutConfig::LegendLayoutConfig(
+  font_size : Int32,
+) -> LegendLayoutConfig {
   { font_size, margin: 20.0, measurer: None, }
 }
 

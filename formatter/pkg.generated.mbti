@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/formatter"
 
 import {
@@ -15,7 +15,8 @@ pub struct FormatConfig {
   indent : String
   max_width : Int32
 }
-pub fn FormatConfig::new() -> Self
+#alias(new, pending_deprecated)
+pub fn FormatConfig::FormatConfig() -> Self
 
 // Type aliases
 

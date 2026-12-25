@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/diagram"
 
 import {
@@ -30,8 +30,9 @@ pub struct Config {
   omit_version : Bool?
   data : Map[String, ConfigDataValue]
 }
+#alias(new, pending_deprecated)
+pub fn Config::Config() -> Self
 pub fn Config::from_parts(Bool?, Int32?, Int32?, ThemeOverrides?, ThemeOverrides?, Double?, Bool?, String?, Double?, Bool?, String?, Bool?, Map[String, ConfigDataValue]) -> Self
-pub fn Config::new() -> Self
 #deprecated
 pub fn Config::to_repr(Self) -> @debug.Repr
 
@@ -183,13 +184,14 @@ pub struct ThemeOverrides {
   ab4 : String?
   ab5 : String?
 }
+#alias(new, pending_deprecated)
+pub fn ThemeOverrides::ThemeOverrides() -> Self
 pub fn ThemeOverrides::entries(Self) -> Array[(String, String)]
 #deprecated
 pub fn ThemeOverrides::equal(Self, Self) -> Bool
 pub fn ThemeOverrides::get(Self, String) -> String?
 pub fn ThemeOverrides::is_empty(Self) -> Bool
 pub fn ThemeOverrides::merge(Self, Self) -> Self
-pub fn ThemeOverrides::new() -> Self
 #deprecated
 pub fn ThemeOverrides::not_equal(Self, Self) -> Bool
 #deprecated

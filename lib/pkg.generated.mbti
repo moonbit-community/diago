@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/lib"
 
 import {
@@ -29,7 +29,8 @@ pub struct DiagramOptions {
   route_plugin : ((@graph.GraphInput) -> Result[@graph.GraphInput, String])?
   measurer : @fonts.Measurer?
 }
-pub fn DiagramOptions::new() -> Self
+#alias(new, pending_deprecated)
+pub fn DiagramOptions::DiagramOptions() -> Self
 pub fn DiagramOptions::with_direction(Self, @engine_api.Direction) -> Self
 pub fn DiagramOptions::with_layout_engine(Self, @pipeline.LayoutEngine) -> Self
 pub fn DiagramOptions::with_layout_plugin(Self, ((@graph.GraphInput, @engine_api.LayoutConfig, @engine_api.Direction) -> Result[@graph.GraphInput, String])?) -> Self
@@ -66,7 +67,8 @@ pub struct RenderOptions {
   omit_version : Bool?
   measurer : @fonts.Measurer?
 }
-pub fn RenderOptions::new() -> Self
+#alias(new, pending_deprecated)
+pub fn RenderOptions::RenderOptions() -> Self
 pub fn RenderOptions::with_center(Self, Bool?) -> Self
 pub fn RenderOptions::with_dark_theme_id(Self, Int32?) -> Self
 pub fn RenderOptions::with_dark_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self

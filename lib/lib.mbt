@@ -39,7 +39,8 @@ pub struct DiagramOptions {
 }
 
 ///|
-pub fn DiagramOptions::new() -> DiagramOptions {
+#alias(new, pending_deprecated="Use `DiagramOptions(...)` instead")
+pub fn DiagramOptions::DiagramOptions() -> DiagramOptions {
   {
     layout_engine: Auto,
     direction: Down,
@@ -129,7 +130,8 @@ pub struct RenderOptions {
 }
 
 ///|
-pub fn RenderOptions::new() -> RenderOptions {
+#alias(new, pending_deprecated="Use `RenderOptions(...)` instead")
+pub fn RenderOptions::RenderOptions() -> RenderOptions {
   {
     output_mode: Svg,
     theme_name: None,

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/renderer_svg"
 
 import {
@@ -44,8 +44,9 @@ pub fn render_svg(@diagram.Diagram, @renderer_svg_core.SvgConfig) -> String rais
 pub struct SvgRenderer {
   _marker : Unit
 }
+#alias(new, pending_deprecated)
+pub fn SvgRenderer::SvgRenderer() -> Self
 pub fn SvgRenderer::format_name(Self) -> String
-pub fn SvgRenderer::new() -> Self
 pub fn SvgRenderer::render(Self, @diagram.Diagram) -> String raise @render_api.RenderError
 #deprecated
 pub fn SvgRenderer::to_repr(Self) -> @debug.Repr

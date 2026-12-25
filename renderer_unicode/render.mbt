@@ -23,7 +23,8 @@ pub struct UnicodeRenderer {
 }
 
 ///|
-pub fn UnicodeRenderer::new() -> UnicodeRenderer {
+#alias(new, pending_deprecated="Use `UnicodeRenderer(...)` instead")
+pub fn UnicodeRenderer::UnicodeRenderer() -> UnicodeRenderer {
   { _marker: (), }
 }
 

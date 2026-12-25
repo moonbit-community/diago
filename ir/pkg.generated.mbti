@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/ir"
 
 import {
@@ -68,6 +68,8 @@ pub struct Edge {
   import_ast : @ast.Node?
   path : NodePath?
 }
+#alias(new, pending_deprecated)
+pub fn Edge::Edge(EdgeID, Scalar?, Map?, Array[EdgeReference]) -> Self
 pub fn Edge::ast(Self) -> @ast.Node?
 pub fn Edge::copy(Self) -> Self
 #deprecated
@@ -76,7 +78,6 @@ pub fn Edge::import_ast(Self) -> @ast.Node?
 pub fn Edge::last_primary_key(Self) -> @ast.Key?
 pub fn Edge::last_primary_ref(Self) -> Reference?
 pub fn Edge::last_ref(Self) -> Reference?
-pub fn Edge::new(EdgeID, Scalar?, Map?, Array[EdgeReference]) -> Self
 #deprecated
 pub fn Edge::not_equal(Self, Self) -> Bool
 pub fn Edge::parent(Self, Map) -> Node?
@@ -95,12 +96,13 @@ pub struct EdgeID {
   index : Int32?
   glob : Bool
 }
+#alias(new, pending_deprecated)
+pub fn EdgeID::EdgeID(Array[String], Array[String], Bool, Bool, src_path_syntax? : Array[@ast.StringValue]?, dst_path_syntax? : Array[@ast.StringValue]?) -> Self
 pub fn EdgeID::copy(Self) -> Self
 pub fn EdgeID::dst_path_syntax(Self) -> Array[@ast.StringValue]
 #deprecated
 pub fn EdgeID::equal(Self, Self) -> Bool
 pub fn EdgeID::matches(Self, Self) -> Bool
-pub fn EdgeID::new(Array[String], Array[String], Bool, Bool, src_path_syntax? : Array[@ast.StringValue]?, dst_path_syntax? : Array[@ast.StringValue]?) -> Self
 #deprecated
 pub fn EdgeID::not_equal(Self, Self) -> Bool
 pub fn EdgeID::src_path_syntax(Self) -> Array[@ast.StringValue]
@@ -119,12 +121,13 @@ pub struct EdgeReference {
   due_to_glob : Bool
   due_to_lazy_glob : Bool
 }
+#alias(new, pending_deprecated)
+pub fn EdgeReference::EdgeReference(@lexer.Range, Int32, Bool) -> Self
 pub fn EdgeReference::ast(Self) -> @ast.Node?
 pub fn EdgeReference::context(Self) -> RefContext?
 #deprecated
 pub fn EdgeReference::equal(Self, Self) -> Bool
 pub fn EdgeReference::from_ast(@ast.Edge, Int32, Bool, RefContext, due_to_glob? : Bool, due_to_lazy_glob? : Bool) -> Self
-pub fn EdgeReference::new(@lexer.Range, Int32, Bool) -> Self
 #deprecated
 pub fn EdgeReference::not_equal(Self, Self) -> Bool
 #deprecated
@@ -140,6 +143,8 @@ pub struct Field {
   import_ast : @ast.Node?
   path : NodePath?
 }
+#alias(new, pending_deprecated)
+pub fn Field::Field(String, Scalar?, Composite?, Array[FieldReference], name_syntax? : @ast.StringValue?) -> Self
 pub fn Field::array(Self) -> IRArray?
 pub fn Field::ast(Self) -> @ast.Node?
 pub fn Field::copy(Self) -> Self
@@ -156,7 +161,6 @@ pub fn Field::last_ref(Self) -> Reference?
 pub fn Field::map(Self) -> Map?
 pub fn Field::name_is_unquoted(Self) -> Bool
 pub fn Field::name_syntax(Self) -> @ast.StringValue?
-pub fn Field::new(String, Scalar?, Composite?, Array[FieldReference], name_syntax? : @ast.StringValue?) -> Self
 #deprecated
 pub fn Field::not_equal(Self, Self) -> Bool
 pub fn Field::parent(Self, Map) -> Node?
@@ -177,12 +181,13 @@ pub struct FieldReference {
   due_to_glob : Bool
   due_to_lazy_glob : Bool
 }
+#alias(new, pending_deprecated)
+pub fn FieldReference::FieldReference(@lexer.Range, String, Int32, Bool) -> Self
 pub fn FieldReference::ast(Self) -> @ast.Node?
 pub fn FieldReference::context(Self) -> RefContext?
 #deprecated
 pub fn FieldReference::equal(Self, Self) -> Bool
 pub fn FieldReference::from_ast(@ast.StringValue, @ast.KeyPath, Int32, Bool, RefContext, due_to_glob? : Bool, due_to_lazy_glob? : Bool) -> Self
-pub fn FieldReference::new(@lexer.Range, String, Int32, Bool) -> Self
 #deprecated
 pub fn FieldReference::not_equal(Self, Self) -> Bool
 #deprecated
@@ -192,7 +197,8 @@ pub struct FilterContext {
   field : Field
   parent_map : Map
 }
-pub fn FilterContext::new(Field, Map) -> Self
+#alias(new, pending_deprecated)
+pub fn FilterContext::FilterContext(Field, Map) -> Self
 
 #derive(Eq, @debug.Debug)
 pub struct IRArray {
@@ -201,12 +207,13 @@ pub struct IRArray {
   source_path : String?
   path : NodePath?
 }
+#alias(new, pending_deprecated)
+pub fn IRArray::IRArray(Array[Value]) -> Self
 pub fn IRArray::ast(Self) -> @ast.Node?
 pub fn IRArray::copy(Self) -> Self
 #deprecated
 pub fn IRArray::equal(Self, Self) -> Bool
 pub fn IRArray::from_ast(@ast.ArrayValue, Array[Value], source_path? : String?) -> Self
-pub fn IRArray::new(Array[Value]) -> Self
 #deprecated
 pub fn IRArray::not_equal(Self, Self) -> Bool
 pub fn IRArray::parent(Self, Map) -> Node?
@@ -227,6 +234,8 @@ pub struct Map {
   source_path : String?
   path : NodePath?
 }
+#alias(new, pending_deprecated)
+pub fn Map::Map() -> Self
 pub fn Map::add_edge(Self, Edge) -> Unit
 pub fn Map::add_field(Self, Field) -> Unit
 pub fn Map::apply_glob_properties(Self, Array[String], Self, Array[(Bool, String, String)]) -> Unit
@@ -246,7 +255,6 @@ pub fn Map::get_node(Self, NodePath) -> Node?
 pub fn Map::has_field(Self, String) -> Bool
 pub fn Map::import_ast(Self) -> @ast.Node?
 pub fn Map::multi_glob(Self, Array[String]) -> (Array[Field], Bool)
-pub fn Map::new() -> Self
 #deprecated
 pub fn Map::not_equal(Self, Self) -> Bool
 pub fn Map::overlay(Self, Self) -> Self
@@ -322,9 +330,10 @@ pub struct RefContext {
   scope : @ast.Map?
   source_path : String?
 }
+#alias(new, pending_deprecated)
+pub fn RefContext::RefContext(@ast.Edge?, @ast.Key?, @ast.Map?, source_path? : String?) -> Self
 #deprecated
 pub fn RefContext::equal(Self, Self) -> Bool
-pub fn RefContext::new(@ast.Edge?, @ast.Key?, @ast.Map?, source_path? : String?) -> Self
 #deprecated
 pub fn RefContext::not_equal(Self, Self) -> Bool
 #deprecated
@@ -356,6 +365,8 @@ pub struct Scalar {
   source_path : String?
   path : NodePath?
 }
+#alias(new, pending_deprecated)
+pub fn Scalar::Scalar(ScalarValue) -> Self
 pub fn Scalar::as_bool(Self) -> Bool?
 pub fn Scalar::as_double(Self) -> Double?
 pub fn Scalar::as_int(Self) -> Int32?
@@ -373,7 +384,6 @@ pub fn Scalar::is_bool(Self) -> Bool
 pub fn Scalar::is_null(Self) -> Bool
 pub fn Scalar::is_number(Self) -> Bool
 pub fn Scalar::is_string(Self) -> Bool
-pub fn Scalar::new(ScalarValue) -> Self
 #deprecated
 pub fn Scalar::not_equal(Self, Self) -> Bool
 pub fn Scalar::null() -> Self

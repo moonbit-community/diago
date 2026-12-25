@@ -26,7 +26,8 @@ pub struct FragmentOperandLayout {
 }
 
 ///|
-pub fn FragmentOperandLayout::new(
+#alias(new, pending_deprecated="Use `FragmentOperandLayout(...)` instead")
+pub fn FragmentOperandLayout::FragmentOperandLayout(
   condition : String?,
   separator_y : Double,
 ) -> FragmentOperandLayout {
@@ -45,7 +46,8 @@ pub struct SequenceFragmentLayout {
 }
 
 ///|
-pub fn SequenceFragmentLayout::new(
+#alias(new, pending_deprecated="Use `SequenceFragmentLayout(...)` instead")
+pub fn SequenceFragmentLayout::SequenceFragmentLayout(
   fragment_type : String,
   condition : String?,
   bbox : Box?,
@@ -71,7 +73,8 @@ pub struct LayoutPatch {
 }
 
 ///|
-pub fn LayoutPatch::new() -> LayoutPatch {
+#alias(new, pending_deprecated="Use `LayoutPatch(...)` instead")
+pub fn LayoutPatch::LayoutPatch() -> LayoutPatch {
   {
     nodes: Map([]),
     node_labels: Map([]),
