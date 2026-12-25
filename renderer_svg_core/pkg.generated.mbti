@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/renderer_svg_core"
 
 import {
@@ -70,7 +70,8 @@ pub struct SvgConfig {
   omit_version : Bool
   measurer : @fonts.Measurer?
 }
-pub fn SvgConfig::new() -> Self
+#alias(new, pending_deprecated)
+pub fn SvgConfig::SvgConfig() -> Self
 #deprecated
 pub fn SvgConfig::to_repr(Self) -> @debug.Repr
 pub fn SvgConfig::with_measurer(Self, @fonts.Measurer?) -> Self
@@ -88,7 +89,8 @@ pub struct SvgShapeContext {
   label : String
   config : SvgConfig
 }
-pub fn SvgShapeContext::new(@svg.Svg, @graph.Box, String, String, Double, String, SvgConfig) -> Self
+#alias(new, pending_deprecated)
+pub fn SvgShapeContext::SvgShapeContext(@svg.Svg, @graph.Box, String, String, Double, String, SvgConfig) -> Self
 
 // Type aliases
 

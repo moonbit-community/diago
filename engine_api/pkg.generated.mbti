@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/engine_api"
 
 import {
@@ -67,7 +67,8 @@ pub struct LayoutConfig {
   edge_padding : Double
   measurer : @fonts.Measurer?
 }
-pub fn LayoutConfig::new() -> Self
+#alias(new, pending_deprecated)
+pub fn LayoutConfig::LayoutConfig() -> Self
 #deprecated
 pub fn LayoutConfig::to_repr(Self) -> @debug.Repr
 pub fn LayoutConfig::with_measurer(Self, @fonts.Measurer?) -> Self

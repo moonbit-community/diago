@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/graph"
 
 import {
@@ -66,6 +66,8 @@ pub struct Box {
   width : Double
   height : Double
 }
+#alias(new, pending_deprecated)
+pub fn Box::Box(Double, Double, Double, Double) -> Self
 pub fn Box::bottom_left(Self) -> Point
 pub fn Box::bottom_right(Self) -> Point
 pub fn Box::center(Self) -> Point
@@ -77,7 +79,6 @@ pub fn Box::get_width(Self) -> Double
 pub fn Box::get_x(Self) -> Double
 pub fn Box::get_y(Self) -> Double
 pub fn Box::intersects(Self, Self) -> Bool
-pub fn Box::new(Double, Double, Double, Double) -> Self
 #deprecated
 pub fn Box::not_equal(Self, Self) -> Bool
 #deprecated
@@ -124,6 +125,8 @@ pub struct EdgeInput {
   src_column_index : Int32?
   dst_column_index : Int32?
 }
+#alias(new, pending_deprecated)
+pub fn EdgeInput::EdgeInput(Int32, String, String, Bool, Bool, src_id_syntax? : String, dst_id_syntax? : String) -> Self
 pub fn EdgeInput::from_model(EdgeModel) -> Self
 pub fn EdgeInput::from_parts(Int32, String, String, Bool, Bool, ArrowheadType, ArrowheadType, String?, String?, String?, String?, String?, String?, String, StyleInput, Array[Point], Array[Point]?, Bool, Int32, Int32, Box?, Int32?, Int32?, src_id_syntax? : String, dst_id_syntax? : String, references? : Array[EdgeReference], icon? : String?, icon_position? : String?, icon_border_radius? : Double?, link? : String?, classes? : Array[String]) -> Self
 pub fn EdgeInput::get_dst_id(Self) -> String
@@ -131,7 +134,6 @@ pub fn EdgeInput::get_label_box(Self) -> Box?
 pub fn EdgeInput::get_src_id(Self) -> String
 pub fn EdgeInput::lookup_dst_id(Self) -> String
 pub fn EdgeInput::lookup_src_id(Self) -> String
-pub fn EdgeInput::new(Int32, String, String, Bool, Bool, src_id_syntax? : String, dst_id_syntax? : String) -> Self
 #deprecated
 pub fn EdgeInput::to_repr(Self) -> @debug.Repr
 
@@ -169,7 +171,8 @@ pub struct EdgeModel {
   src_column_index : Int32?
   dst_column_index : Int32?
 }
-pub fn EdgeModel::new(Int32, String, String, Bool, Bool, src_id_syntax? : String, dst_id_syntax? : String) -> Self
+#alias(new, pending_deprecated)
+pub fn EdgeModel::EdgeModel(Int32, String, String, Bool, Bool, src_id_syntax? : String, dst_id_syntax? : String) -> Self
 #deprecated
 pub fn EdgeModel::to_repr(Self) -> @debug.Repr
 pub fn EdgeModel::with_label(Self, String) -> Self
@@ -186,10 +189,11 @@ pub struct EdgeReference {
   due_to_glob : Bool
   due_to_lazy_glob : Bool
 }
+#alias(new, pending_deprecated)
+pub fn EdgeReference::EdgeReference(@lexer.Range, Int32, String?, String?, Bool, Bool, Bool) -> Self
 pub fn EdgeReference::contained_by(Self, String) -> Bool
 #deprecated
 pub fn EdgeReference::equal(Self, Self) -> Bool
-pub fn EdgeReference::new(@lexer.Range, Int32, String?, String?, Bool, Bool, Bool) -> Self
 #deprecated
 pub fn EdgeReference::not_equal(Self, Self) -> Bool
 #deprecated
@@ -199,7 +203,8 @@ pub fn EdgeReference::to_repr(Self) -> @debug.Repr
 pub struct FragmentOperandInput {
   condition : String?
 }
-pub fn FragmentOperandInput::new(String?) -> Self
+#alias(new, pending_deprecated)
+pub fn FragmentOperandInput::FragmentOperandInput(String?) -> Self
 #deprecated
 pub fn FragmentOperandInput::to_repr(Self) -> @debug.Repr
 
@@ -208,7 +213,8 @@ pub struct FragmentOperandLayout {
   condition : String?
   separator_y : Double
 }
-pub fn FragmentOperandLayout::new(String?, Double) -> Self
+#alias(new, pending_deprecated)
+pub fn FragmentOperandLayout::FragmentOperandLayout(String?, Double) -> Self
 #deprecated
 pub fn FragmentOperandLayout::to_repr(Self) -> @debug.Repr
 
@@ -249,13 +255,14 @@ pub struct GraphInput {
   is_folder_only : Bool
   data : Map[String, GraphDataValue]
 }
+#alias(new, pending_deprecated)
+pub fn GraphInput::GraphInput(String) -> Self
 pub fn GraphInput::children_of(Self, ObjectInput) -> Array[ObjectInput]
 pub fn GraphInput::find_object(Self, String) -> ObjectInput?
 pub fn GraphInput::from_model(GraphModel) -> Self
 pub fn GraphInput::from_parts(String, ObjectInput, Array[ObjectInput], Array[EdgeInput], Array[SequenceFragmentInput], Array[(String, Box)], Array[(String, String, Box)], Array[SequenceFragmentLayout], Array[LayerInput], Array[ScenarioInput], Array[StepInput], LegendInput?, is_folder_only? : Bool, data? : Map[String, GraphDataValue]) -> Self
 pub fn GraphInput::get_edges(Self) -> Array[EdgeInput]
 pub fn GraphInput::get_objects(Self) -> Array[ObjectInput]
-pub fn GraphInput::new(String) -> Self
 #deprecated
 pub fn GraphInput::to_repr(Self) -> @debug.Repr
 pub fn GraphInput::uses_latex_labels(Self) -> Bool
@@ -279,9 +286,10 @@ pub struct GraphModel {
   is_folder_only : Bool
   data : Map[String, GraphDataValue]
 }
+#alias(new, pending_deprecated)
+pub fn GraphModel::GraphModel(String) -> Self
 pub fn GraphModel::add_edge(Self, EdgeModel) -> Self
 pub fn GraphModel::add_object(Self, ObjectModel) -> Self
-pub fn GraphModel::new(String) -> Self
 #deprecated
 pub fn GraphModel::to_repr(Self) -> @debug.Repr
 pub fn GraphModel::with_legend(Self, LegendModel?) -> Self
@@ -291,7 +299,8 @@ pub struct LayerInput {
   name : String
   graph : GraphInput
 }
-pub fn LayerInput::new(String, GraphInput) -> Self
+#alias(new, pending_deprecated)
+pub fn LayerInput::LayerInput(String, GraphInput) -> Self
 #deprecated
 pub fn LayerInput::to_repr(Self) -> @debug.Repr
 
@@ -315,7 +324,8 @@ pub struct LayoutPatch {
   sequence_notes : Array[(String, String, Box)]
   sequence_fragments : Array[SequenceFragmentLayout]
 }
-pub fn LayoutPatch::new() -> Self
+#alias(new, pending_deprecated)
+pub fn LayoutPatch::LayoutPatch() -> Self
 #deprecated
 pub fn LayoutPatch::to_repr(Self) -> @debug.Repr
 
@@ -330,13 +340,14 @@ pub struct Legend {
   entry_gap : Double
   icon_size : Double
 }
+#alias(new, pending_deprecated)
+pub fn Legend::Legend() -> Self
 pub fn Legend::add_connection(Self, ArrowheadType, ArrowheadType, String) -> Unit
 pub fn Legend::add_entry(Self, LegendEntry) -> Unit
 pub fn Legend::add_separator(Self) -> Unit
 pub fn Legend::add_shape(Self, ShapeType, String) -> Unit
 pub fn Legend::entry_count(Self) -> Int32
 pub fn Legend::is_empty(Self) -> Bool
-pub fn Legend::new() -> Self
 pub fn Legend::set_entry_gap(Self, Double) -> Self
 pub fn Legend::set_fill(Self, String) -> Self
 pub fn Legend::set_icon_size(Self, Double) -> Self
@@ -405,7 +416,8 @@ pub struct LegendModel {
   entry_gap : Double
   icon_size : Double
 }
-pub fn LegendModel::new() -> Self
+#alias(new, pending_deprecated)
+pub fn LegendModel::LegendModel() -> Self
 #deprecated
 pub fn LegendModel::to_repr(Self) -> @debug.Repr
 
@@ -462,13 +474,14 @@ pub struct ObjectInput {
   left : Int32?
   direction : String?
 }
+#alias(new, pending_deprecated)
+pub fn ObjectInput::ObjectInput(String, id_val? : String, id_syntax? : String, abs_id_syntax? : String) -> Self
 pub fn ObjectInput::from_model(ObjectModel) -> Self
 pub fn ObjectInput::from_parts(String, String, ShapeType, StyleInput, Box?, Box?, Array[String], Int32, String?, String?, String?, Array[String], Int32?, Int32?, Double?, Double?, Double?, Int32?, Int32?, String?, Int32?, Int32?, direction? : String?, language? : String?, sql_constraints? : Array[String], id_val? : String, id_syntax? : String, abs_id_syntax? : String, references? : Array[ObjectReference], icon_position? : String?, tooltip_position? : String?, label_position? : String?, grid_row_directed? : Bool?) -> Self
 pub fn ObjectInput::get_box(Self) -> Box?
 pub fn ObjectInput::get_label_box(Self) -> Box?
 pub fn ObjectInput::is_synthetic_root(Self) -> Bool
 pub fn ObjectInput::lookup_id(Self) -> String
-pub fn ObjectInput::new(String, id_val? : String, id_syntax? : String, abs_id_syntax? : String) -> Self
 #deprecated
 pub fn ObjectInput::to_repr(Self) -> @debug.Repr
 pub fn ObjectInput::with_direction(Self, String?) -> Self
@@ -508,8 +521,9 @@ pub struct ObjectModel {
   left : Int32?
   direction : String?
 }
+#alias(new, pending_deprecated)
+pub fn ObjectModel::ObjectModel(String, id_val? : String, id_syntax? : String, abs_id_syntax? : String) -> Self
 pub fn ObjectModel::add_child(Self, Self) -> Self
-pub fn ObjectModel::new(String, id_val? : String, id_syntax? : String, abs_id_syntax? : String) -> Self
 #deprecated
 pub fn ObjectModel::to_repr(Self) -> @debug.Repr
 pub fn ObjectModel::with_box(Self, Box?) -> Self
@@ -527,10 +541,11 @@ pub struct ObjectReference {
   due_to_glob : Bool
   due_to_lazy_glob : Bool
 }
+#alias(new, pending_deprecated)
+pub fn ObjectReference::ObjectReference(@lexer.Range, Int32, Bool, String?, String?, Bool, Bool, Bool) -> Self
 pub fn ObjectReference::contained_by(Self, String) -> Bool
 #deprecated
 pub fn ObjectReference::equal(Self, Self) -> Bool
-pub fn ObjectReference::new(@lexer.Range, Int32, Bool, String?, String?, Bool, Bool, Bool) -> Self
 #deprecated
 pub fn ObjectReference::not_equal(Self, Self) -> Bool
 #deprecated
@@ -541,13 +556,14 @@ pub struct Point {
   x : Double
   y : Double
 }
+#alias(new, pending_deprecated)
+pub fn Point::Point(Double, Double) -> Self
 pub fn Point::add(Self, Self) -> Self
 pub fn Point::distance(Self, Self) -> Double
 #deprecated
 pub fn Point::equal(Self, Self) -> Bool
 pub fn Point::get_x(Self) -> Double
 pub fn Point::get_y(Self) -> Double
-pub fn Point::new(Double, Double) -> Self
 #deprecated
 pub fn Point::not_equal(Self, Self) -> Bool
 #deprecated
@@ -567,13 +583,14 @@ pub struct Route {
   src_arrowhead : ArrowheadType
   dst_arrowhead : ArrowheadType
 }
+#alias(new, pending_deprecated)
+pub fn Route::Route() -> Self
 pub fn Route::add_point(Self, Double, Double) -> Unit
 pub fn Route::add_waypoint(Self, Waypoint) -> Unit
 pub fn Route::end(Self) -> Waypoint?
 pub fn Route::from_points(Array[Point], RouteStyle, ArrowheadType, ArrowheadType) -> Self
 pub fn Route::is_empty(Self) -> Bool
 pub fn Route::length(Self) -> Int32
-pub fn Route::new() -> Self
 pub fn Route::start(Self) -> Waypoint?
 pub fn Route::to_points(Self) -> Array[Point]
 #deprecated
@@ -603,7 +620,8 @@ pub struct ScenarioInput {
   name : String
   graph : GraphInput
 }
-pub fn ScenarioInput::new(String, GraphInput) -> Self
+#alias(new, pending_deprecated)
+pub fn ScenarioInput::ScenarioInput(String, GraphInput) -> Self
 #deprecated
 pub fn ScenarioInput::to_repr(Self) -> @debug.Repr
 
@@ -623,8 +641,9 @@ pub struct SequenceFragmentInput {
   end_index : Int32
   operands : Array[FragmentOperandInput]
 }
+#alias(new, pending_deprecated)
+pub fn SequenceFragmentInput::SequenceFragmentInput(String, String?, Int32, Int32, Array[FragmentOperandInput]) -> Self
 pub fn SequenceFragmentInput::from_model(SequenceFragmentModel) -> Self
-pub fn SequenceFragmentInput::new(String, String?, Int32, Int32, Array[FragmentOperandInput]) -> Self
 #deprecated
 pub fn SequenceFragmentInput::to_repr(Self) -> @debug.Repr
 
@@ -637,7 +656,8 @@ pub struct SequenceFragmentLayout {
   end_index : Int32
   operands : Array[FragmentOperandLayout]
 }
-pub fn SequenceFragmentLayout::new(String, String?, Box?, Int32, Int32, Array[FragmentOperandLayout]) -> Self
+#alias(new, pending_deprecated)
+pub fn SequenceFragmentLayout::SequenceFragmentLayout(String, String?, Box?, Int32, Int32, Array[FragmentOperandLayout]) -> Self
 #deprecated
 pub fn SequenceFragmentLayout::to_repr(Self) -> @debug.Repr
 
@@ -650,7 +670,8 @@ pub struct SequenceFragmentModel {
   end_index : Int32
   operands : Array[FragmentOperandModel]
 }
-pub fn SequenceFragmentModel::new(String, Int32, Int32) -> Self
+#alias(new, pending_deprecated)
+pub fn SequenceFragmentModel::SequenceFragmentModel(String, Int32, Int32) -> Self
 #deprecated
 pub fn SequenceFragmentModel::to_repr(Self) -> @debug.Repr
 
@@ -702,7 +723,8 @@ pub struct StepInput {
   name : String
   graph : GraphInput
 }
-pub fn StepInput::new(String, GraphInput) -> Self
+#alias(new, pending_deprecated)
+pub fn StepInput::StepInput(String, GraphInput) -> Self
 #deprecated
 pub fn StepInput::to_repr(Self) -> @debug.Repr
 
@@ -740,11 +762,12 @@ pub struct StyleInput {
   sketch : StyleValue?
   curved : StyleValue?
 }
+#alias(new, pending_deprecated)
+pub fn StyleInput::StyleInput() -> Self
 #deprecated
 pub fn StyleInput::equal(Self, Self) -> Bool
 pub fn StyleInput::from_model(StyleModel) -> Self
 pub fn StyleInput::from_parts(StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?, StyleValue?) -> Self
-pub fn StyleInput::new() -> Self
 #deprecated
 pub fn StyleInput::not_equal(Self, Self) -> Bool
 #deprecated
@@ -776,9 +799,10 @@ pub struct StyleModel {
   sketch : StyleValue?
   curved : StyleValue?
 }
+#alias(new, pending_deprecated)
+pub fn StyleModel::StyleModel() -> Self
 #deprecated
 pub fn StyleModel::equal(Self, Self) -> Bool
-pub fn StyleModel::new() -> Self
 #deprecated
 pub fn StyleModel::not_equal(Self, Self) -> Bool
 #deprecated
@@ -789,6 +813,8 @@ pub struct StyleValue {
   value : String
   range : @lexer.Range
 }
+#alias(new, pending_deprecated)
+pub fn StyleValue::StyleValue(String, @lexer.Range) -> Self
 pub fn StyleValue::as_bool(Self) -> Bool?
 pub fn StyleValue::as_double(Self) -> Double?
 pub fn StyleValue::as_int(Self) -> Int32?
@@ -804,7 +830,6 @@ pub fn StyleValue::from_string(String) -> Self
 pub fn StyleValue::from_string_opt(String?) -> Self?
 pub fn StyleValue::get_range(Self) -> @lexer.Range
 pub fn StyleValue::get_value(Self) -> String
-pub fn StyleValue::new(String, @lexer.Range) -> Self
 #deprecated
 pub fn StyleValue::not_equal(Self, Self) -> Bool
 pub fn StyleValue::synthetic(String) -> Self
@@ -817,7 +842,8 @@ pub struct Waypoint {
   y : Double
   control : (Double, Double)?
 }
-pub fn Waypoint::new(Double, Double) -> Self
+#alias(new, pending_deprecated)
+pub fn Waypoint::Waypoint(Double, Double) -> Self
 pub fn Waypoint::to_point(Self) -> Point
 #deprecated
 pub fn Waypoint::to_repr(Self) -> @debug.Repr

@@ -375,7 +375,11 @@ pub struct FilterContext {
 }
 
 ///|
-pub fn FilterContext::new(field : Field, parent_map : Map) -> FilterContext {
+#alias(new, pending_deprecated="Use `FilterContext(...)` instead")
+pub fn FilterContext::FilterContext(
+  field : Field,
+  parent_map : Map,
+) -> FilterContext {
   { field, parent_map, }
 }
 

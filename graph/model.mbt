@@ -38,7 +38,8 @@ pub struct LegendModel {
 }
 
 ///|
-pub fn LegendModel::new() -> LegendModel {
+#alias(new, pending_deprecated="Use `LegendModel(...)` instead")
+pub fn LegendModel::LegendModel() -> LegendModel {
   {
     title: None,
     position: BottomRight,
@@ -73,7 +74,8 @@ pub struct SequenceFragmentModel {
 }
 
 ///|
-pub fn SequenceFragmentModel::new(
+#alias(new, pending_deprecated="Use `SequenceFragmentModel(...)` instead")
+pub fn SequenceFragmentModel::SequenceFragmentModel(
   fragment_type : String,
   start_index : Int32,
   end_index : Int32,
@@ -102,7 +104,8 @@ pub struct ObjectReference {
 }
 
 ///|
-pub fn ObjectReference::new(
+#alias(new, pending_deprecated="Use `ObjectReference(...)` instead")
+pub fn ObjectReference::ObjectReference(
   range : @lexer.Range,
   key_path_index : Int32,
   in_edge : Bool,
@@ -137,7 +140,8 @@ pub struct EdgeReference {
 }
 
 ///|
-pub fn EdgeReference::new(
+#alias(new, pending_deprecated="Use `EdgeReference(...)` instead")
+pub fn EdgeReference::EdgeReference(
   range : @lexer.Range,
   edge_index : Int32,
   scope_abs_id_syntax : String?,
@@ -187,7 +191,8 @@ pub struct StyleModel {
 }
 
 ///|
-pub fn StyleModel::new() -> StyleModel {
+#alias(new, pending_deprecated="Use `StyleModel(...)` instead")
+pub fn StyleModel::StyleModel() -> StyleModel {
   {
     opacity: None,
     stroke: None,
@@ -254,7 +259,8 @@ pub struct ObjectModel {
 }
 
 ///|
-pub fn ObjectModel::new(
+#alias(new, pending_deprecated="Use `ObjectModel(...)` instead")
+pub fn ObjectModel::ObjectModel(
   id : String,
   id_val~ : String = id,
   id_syntax~ : String = id,
@@ -334,7 +340,8 @@ pub struct EdgeModel {
 }
 
 ///|
-pub fn EdgeModel::new(
+#alias(new, pending_deprecated="Use `EdgeModel(...)` instead")
+pub fn EdgeModel::EdgeModel(
   index : Int32,
   src_id : String,
   dst_id : String,
@@ -433,7 +440,8 @@ pub struct StepModel {
 }
 
 ///|
-pub fn GraphModel::new(name : String) -> GraphModel {
+#alias(new, pending_deprecated="Use `GraphModel(...)` instead")
+pub fn GraphModel::GraphModel(name : String) -> GraphModel {
   let root = ObjectModel::new(SYNTHETIC_ROOT_ID, id_val="root")
   {
     name,

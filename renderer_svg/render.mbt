@@ -23,7 +23,8 @@ pub struct SvgRenderer {
 }
 
 ///|
-pub fn SvgRenderer::new() -> SvgRenderer {
+#alias(new, pending_deprecated="Use `SvgRenderer(...)` instead")
+pub fn SvgRenderer::SvgRenderer() -> SvgRenderer {
   { _marker: (), }
 }
 

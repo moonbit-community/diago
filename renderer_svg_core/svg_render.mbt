@@ -70,7 +70,8 @@ pub struct SvgConfig {
 }
 
 ///|
-pub fn SvgConfig::new() -> SvgConfig {
+#alias(new, pending_deprecated="Use `SvgConfig(...)` instead")
+pub fn SvgConfig::SvgConfig() -> SvgConfig {
   let theme = @themes.get_theme(0)
   {
     padding: 100.0,

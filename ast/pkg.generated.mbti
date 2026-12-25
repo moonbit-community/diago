@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/ast"
 
 import {
@@ -55,9 +55,10 @@ pub struct ArrayValue {
   range : @lexer.Range
   nodes : Array[ArrayNode]
 }
+#alias(new, pending_deprecated)
+pub fn ArrayValue::ArrayValue(@lexer.Range, Array[ArrayNode]) -> Self
 #deprecated
 pub fn ArrayValue::equal(Self, Self) -> Bool
-pub fn ArrayValue::new(@lexer.Range, Array[ArrayNode]) -> Self
 #deprecated
 pub fn ArrayValue::not_equal(Self, Self) -> Bool
 #deprecated
@@ -70,9 +71,10 @@ pub struct BlockString {
   tag : String
   value : String
 }
+#alias(new, pending_deprecated)
+pub fn BlockString::BlockString(@lexer.Range, String, String, String) -> Self
 #deprecated
 pub fn BlockString::equal(Self, Self) -> Bool
-pub fn BlockString::new(@lexer.Range, String, String, String) -> Self
 #deprecated
 pub fn BlockString::not_equal(Self, Self) -> Bool
 #deprecated
@@ -83,9 +85,10 @@ pub struct DoubleQuotedString {
   range : @lexer.Range
   value : Array[Interpolation]
 }
+#alias(new, pending_deprecated)
+pub fn DoubleQuotedString::DoubleQuotedString(@lexer.Range, Array[Interpolation]) -> Self
 #deprecated
 pub fn DoubleQuotedString::equal(Self, Self) -> Bool
-pub fn DoubleQuotedString::new(@lexer.Range, Array[Interpolation]) -> Self
 #deprecated
 pub fn DoubleQuotedString::not_equal(Self, Self) -> Bool
 #deprecated
@@ -100,9 +103,10 @@ pub struct Edge {
   dst : KeyPath
   dst_arrow : String
 }
+#alias(new, pending_deprecated)
+pub fn Edge::Edge(@lexer.Range, KeyPath, KeyPath, String, String) -> Self
 #deprecated
 pub fn Edge::equal(Self, Self) -> Bool
-pub fn Edge::new(@lexer.Range, KeyPath, KeyPath, String, String) -> Self
 #deprecated
 pub fn Edge::not_equal(Self, Self) -> Bool
 #deprecated
@@ -114,9 +118,10 @@ pub struct EdgeIndex {
   index : Int32?
   glob : Bool
 }
+#alias(new, pending_deprecated)
+pub fn EdgeIndex::EdgeIndex(@lexer.Range, Int32?, Bool) -> Self
 #deprecated
 pub fn EdgeIndex::equal(Self, Self) -> Bool
-pub fn EdgeIndex::new(@lexer.Range, Int32?, Bool) -> Self
 #deprecated
 pub fn EdgeIndex::not_equal(Self, Self) -> Bool
 #deprecated
@@ -129,9 +134,10 @@ pub struct Import {
   pre : String
   path : Array[StringValue]
 }
+#alias(new, pending_deprecated)
+pub fn Import::Import(@lexer.Range, Bool, String, Array[StringValue]) -> Self
 #deprecated
 pub fn Import::equal(Self, Self) -> Bool
-pub fn Import::new(@lexer.Range, Bool, String, Array[StringValue]) -> Self
 #deprecated
 pub fn Import::not_equal(Self, Self) -> Bool
 #deprecated
@@ -161,9 +167,10 @@ pub struct Key {
   primary : Scalar?
   value : Value?
 }
+#alias(new, pending_deprecated)
+pub fn Key::Key(@lexer.Range, Bool, Bool, KeyPath?, Array[Edge], EdgeIndex?, KeyPath?, Scalar?, Value?) -> Self
 #deprecated
 pub fn Key::equal(Self, Self) -> Bool
-pub fn Key::new(@lexer.Range, Bool, Bool, KeyPath?, Array[Edge], EdgeIndex?, KeyPath?, Scalar?, Value?) -> Self
 #deprecated
 pub fn Key::not_equal(Self, Self) -> Bool
 #deprecated
@@ -174,11 +181,12 @@ pub struct KeyPath {
   range : @lexer.Range
   path : Array[StringValue]
 }
+#alias(new, pending_deprecated)
+pub fn KeyPath::KeyPath(@lexer.Range, Array[StringValue]) -> Self
 #deprecated
 pub fn KeyPath::equal(Self, Self) -> Bool
 pub fn KeyPath::has_glob(Self) -> Bool
 pub fn KeyPath::last(Self) -> StringValue?
-pub fn KeyPath::new(@lexer.Range, Array[StringValue]) -> Self
 #deprecated
 pub fn KeyPath::not_equal(Self, Self) -> Bool
 #deprecated
@@ -190,9 +198,10 @@ pub struct Map {
   range : @lexer.Range
   nodes : Array[MapNode]
 }
+#alias(new, pending_deprecated)
+pub fn Map::Map(@lexer.Range, Array[MapNode]) -> Self
 #deprecated
 pub fn Map::equal(Self, Self) -> Bool
-pub fn Map::new(@lexer.Range, Array[MapNode]) -> Self
 #deprecated
 pub fn Map::not_equal(Self, Self) -> Bool
 #deprecated
@@ -280,9 +289,10 @@ pub struct Substitution {
   spread : Bool
   path : Array[StringValue]
 }
+#alias(new, pending_deprecated)
+pub fn Substitution::Substitution(@lexer.Range, Bool, Array[StringValue]) -> Self
 #deprecated
 pub fn Substitution::equal(Self, Self) -> Bool
-pub fn Substitution::new(@lexer.Range, Bool, Array[StringValue]) -> Self
 #deprecated
 pub fn Substitution::not_equal(Self, Self) -> Bool
 #deprecated
@@ -294,9 +304,10 @@ pub struct UnquotedString {
   value : Array[Interpolation]
   pattern : Array[String]
 }
+#alias(new, pending_deprecated)
+pub fn UnquotedString::UnquotedString(@lexer.Range, Array[Interpolation], Array[String]) -> Self
 #deprecated
 pub fn UnquotedString::equal(Self, Self) -> Bool
-pub fn UnquotedString::new(@lexer.Range, Array[Interpolation], Array[String]) -> Self
 #deprecated
 pub fn UnquotedString::not_equal(Self, Self) -> Bool
 #deprecated

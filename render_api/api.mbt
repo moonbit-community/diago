@@ -78,7 +78,8 @@ pub struct RenderConfig {
 }
 
 ///|
-pub fn RenderConfig::new() -> RenderConfig {
+#alias(new, pending_deprecated="Use `RenderConfig(...)` instead")
+pub fn RenderConfig::RenderConfig() -> RenderConfig {
   {
     padding: 20.0,
     font_family: "Arial, sans-serif",

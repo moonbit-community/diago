@@ -479,7 +479,8 @@ pub fn Scalar::from_ast(
 }
 
 ///|
-pub fn Scalar::new(value : ScalarValue) -> Scalar {
+#alias(new, pending_deprecated="Use `Scalar(...)` instead")
+pub fn Scalar::Scalar(value : ScalarValue) -> Scalar {
   Scalar::at(default_range(), value)
 }
 
@@ -506,7 +507,8 @@ pub fn Scalar::string(s : String) -> Scalar {
 }
 
 ///|
-pub fn Map::new() -> Map {
+#alias(new, pending_deprecated="Use `Map(...)` instead")
+pub fn Map::Map() -> Map {
   {
     fields: [],
     edges: [],
@@ -530,7 +532,8 @@ pub fn Map::from_ast(ast : @ast.Map, source_path~ : String? = None) -> Map {
 }
 
 ///|
-pub fn Field::new(
+#alias(new, pending_deprecated="Use `Field(...)` instead")
+pub fn Field::Field(
   name : String,
   primary : Scalar?,
   composite : Composite?,
@@ -565,7 +568,8 @@ pub fn Field::simple(
 }
 
 ///|
-pub fn IRArray::new(values : Array[Value]) -> IRArray {
+#alias(new, pending_deprecated="Use `IRArray(...)` instead")
+pub fn IRArray::IRArray(values : Array[Value]) -> IRArray {
   { values, ast: None, source_path: None, path: None, }
 }
 
@@ -579,7 +583,8 @@ pub fn IRArray::from_ast(
 }
 
 ///|
-pub fn Edge::new(
+#alias(new, pending_deprecated="Use `Edge(...)` instead")
+pub fn Edge::Edge(
   id : EdgeID,
   primary : Scalar?,
   map : Map?,
@@ -589,7 +594,8 @@ pub fn Edge::new(
 }
 
 ///|
-pub fn EdgeID::new(
+#alias(new, pending_deprecated="Use `EdgeID(...)` instead")
+pub fn EdgeID::EdgeID(
   src_path : Array[String],
   dst_path : Array[String],
   src_arrow : Bool,
@@ -671,7 +677,8 @@ pub fn EdgeID::with_glob(
 }
 
 ///|
-pub fn FieldReference::new(
+#alias(new, pending_deprecated="Use `FieldReference(...)` instead")
+pub fn FieldReference::FieldReference(
   range : @lexer.Range,
   string : String,
   key_path_index : Int32,
@@ -691,7 +698,8 @@ pub fn FieldReference::new(
 }
 
 ///|
-pub fn RefContext::new(
+#alias(new, pending_deprecated="Use `RefContext(...)` instead")
+pub fn RefContext::RefContext(
   edge : @ast.Edge?,
   key : @ast.Key?,
   scope : @ast.Map?,
@@ -724,7 +732,8 @@ pub fn FieldReference::from_ast(
 }
 
 ///|
-pub fn EdgeReference::new(
+#alias(new, pending_deprecated="Use `EdgeReference(...)` instead")
+pub fn EdgeReference::EdgeReference(
   range : @lexer.Range,
   edge_index : Int32,
   primary : Bool,

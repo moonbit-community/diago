@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/xml_emit"
 
 import {
@@ -29,11 +29,12 @@ pub struct Document {
   root : String
   elements : Array[String]
 }
+#alias(new, pending_deprecated)
+pub fn Document::Document() -> Self
 pub fn Document::add(Self, String) -> Unit
 pub fn Document::build(Self) -> String
 pub fn Document::declaration(Self) -> String
 pub fn Document::encoding(Self, String) -> Self
-pub fn Document::new() -> Self
 pub fn Document::version(Self, String) -> Self
 
 pub struct Element {
@@ -43,6 +44,8 @@ pub struct Element {
   children : Array[String]
   self_closing : Bool
 }
+#alias(new, pending_deprecated)
+pub fn Element::Element(String) -> Self
 pub fn Element::attr(Self, String, String) -> Self
 pub fn Element::attr_if(Self, String, String) -> Self
 pub fn Element::attr_int(Self, String, Int32) -> Self
@@ -53,7 +56,6 @@ pub fn Element::cdata(Self, String) -> Self
 pub fn Element::child(Self, String) -> Self
 pub fn Element::children(Self, Array[String]) -> Self
 pub fn Element::close_tag(Self) -> String
-pub fn Element::new(String) -> Self
 pub fn Element::open_tag(Self) -> String
 #deprecated
 pub fn Element::output(Self, &Logger) -> Unit

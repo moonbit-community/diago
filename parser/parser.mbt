@@ -82,7 +82,8 @@ pub fn parse_key_path(source : String) -> Result[@ast.KeyPath, ParseErrors] {
 }
 
 ///|
-pub fn Parser::new(source : String, tokens : Array[@lexer.Token]) -> Parser {
+#alias(new, pending_deprecated="Use `Parser(...)` instead")
+pub fn Parser::Parser(source : String, tokens : Array[@lexer.Token]) -> Parser {
   {
     source,
     tokens,

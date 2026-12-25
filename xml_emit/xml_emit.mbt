@@ -86,7 +86,8 @@ pub struct Element {
 
 ///|
 /// Create a new element builder
-pub fn Element::new(tag : String) -> Element {
+#alias(new, pending_deprecated="Use `Element(...)` instead")
+pub fn Element::Element(tag : String) -> Element {
   { tag, attrs: [], content: "", children: [], self_closing: false, }
 }
 
@@ -299,7 +300,8 @@ pub struct Document {
 
 ///|
 /// Create a new XML document
-pub fn Document::new() -> Document {
+#alias(new, pending_deprecated="Use `Document(...)` instead")
+pub fn Document::Document() -> Document {
   { version: "1.0", encoding: "UTF-8", root: "", elements: [], }
 }
 

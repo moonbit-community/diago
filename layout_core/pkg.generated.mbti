@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/layout_core"
 
 import {
@@ -38,6 +38,8 @@ pub fn LayoutProblem::validate_patch(Self, @graph.LayoutPatch) -> Unit raise Lay
 pub struct ObjectId {
   // private fields
 }
+#alias(new, pending_deprecated)
+pub fn ObjectId::ObjectId(String) -> Self
 pub fn ObjectId::compare(Self, Self) -> Int32
 #deprecated
 pub fn ObjectId::equal(Self, Self) -> Bool
@@ -45,7 +47,6 @@ pub fn ObjectId::equal(Self, Self) -> Bool
 pub fn ObjectId::hash(Self) -> Int32
 #deprecated
 pub fn ObjectId::hash_combine(Self, Hasher) -> Unit
-pub fn ObjectId::new(String) -> Self
 #deprecated
 pub fn ObjectId::not_equal(Self, Self) -> Bool
 pub fn ObjectId::op_ge(Self, Self) -> Bool

@@ -38,7 +38,8 @@ pub struct ParseOptions {
 }
 
 ///|
-pub fn ParseOptions::new() -> ParseOptions {
+#alias(new, pending_deprecated="Use `ParseOptions(...)` instead")
+pub fn ParseOptions::ParseOptions() -> ParseOptions {
   { import_resolver: None, }
 }
 
@@ -77,7 +78,8 @@ pub struct CompileOptions {
 }
 
 ///|
-pub fn CompileOptions::new() -> CompileOptions {
+#alias(new, pending_deprecated="Use `CompileOptions(...)` instead")
+pub fn CompileOptions::CompileOptions() -> CompileOptions {
   {
     output_mode: Svg,
     layout_engine: Auto,

@@ -26,7 +26,8 @@ pub struct AsciiConfig {
 }
 
 ///|
-pub fn AsciiConfig::new() -> AsciiConfig {
+#alias(new, pending_deprecated="Use `AsciiConfig(...)` instead")
+pub fn AsciiConfig::AsciiConfig() -> AsciiConfig {
   {
     charset: @ascii.CharSet::ascii(),
     font_width: DEFAULT_FONT_WIDTH,

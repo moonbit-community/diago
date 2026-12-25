@@ -21,7 +21,8 @@ struct ObjectId {
 
 ///|
 /// Create an object identity from a canonical layout-core graph key.
-pub fn ObjectId::new(value : String) -> ObjectId {
+#alias(new, pending_deprecated="Use `ObjectId(...)` instead")
+pub fn ObjectId::ObjectId(value : String) -> ObjectId {
   { value, }
 }
 

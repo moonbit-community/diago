@@ -44,7 +44,8 @@ pub struct GraphInput {
 }
 
 ///|
-pub fn GraphInput::new(name : String) -> GraphInput {
+#alias(new, pending_deprecated="Use `GraphInput(...)` instead")
+pub fn GraphInput::GraphInput(name : String) -> GraphInput {
   let root = ObjectInput::new(SYNTHETIC_ROOT_ID, id_val="root")
   {
     name,
@@ -445,7 +446,8 @@ pub struct LayerInput {
 }
 
 ///|
-pub fn LayerInput::new(name : String, graph : GraphInput) -> LayerInput {
+#alias(new, pending_deprecated="Use `LayerInput(...)` instead")
+pub fn LayerInput::LayerInput(name : String, graph : GraphInput) -> LayerInput {
   { name, graph, }
 }
 
@@ -457,7 +459,11 @@ pub struct ScenarioInput {
 }
 
 ///|
-pub fn ScenarioInput::new(name : String, graph : GraphInput) -> ScenarioInput {
+#alias(new, pending_deprecated="Use `ScenarioInput(...)` instead")
+pub fn ScenarioInput::ScenarioInput(
+  name : String,
+  graph : GraphInput,
+) -> ScenarioInput {
   { name, graph, }
 }
 
@@ -469,7 +475,8 @@ pub struct StepInput {
 }
 
 ///|
-pub fn StepInput::new(name : String, graph : GraphInput) -> StepInput {
+#alias(new, pending_deprecated="Use `StepInput(...)` instead")
+pub fn StepInput::StepInput(name : String, graph : GraphInput) -> StepInput {
   { name, graph, }
 }
 
@@ -484,7 +491,8 @@ pub struct SequenceFragmentInput {
 }
 
 ///|
-pub fn SequenceFragmentInput::new(
+#alias(new, pending_deprecated="Use `SequenceFragmentInput(...)` instead")
+pub fn SequenceFragmentInput::SequenceFragmentInput(
   fragment_type : String,
   condition : String?,
   start_index : Int32,
@@ -501,7 +509,10 @@ pub struct FragmentOperandInput {
 }
 
 ///|
-pub fn FragmentOperandInput::new(condition : String?) -> FragmentOperandInput {
+#alias(new, pending_deprecated="Use `FragmentOperandInput(...)` instead")
+pub fn FragmentOperandInput::FragmentOperandInput(
+  condition : String?,
+) -> FragmentOperandInput {
   { condition, }
 }
 
@@ -611,7 +622,8 @@ pub fn ObjectInput::is_synthetic_root(self : ObjectInput) -> Bool {
 }
 
 ///|
-pub fn ObjectInput::new(
+#alias(new, pending_deprecated="Use `ObjectInput(...)` instead")
+pub fn ObjectInput::ObjectInput(
   id : String,
   id_val~ : String = id,
   id_syntax~ : String = id,
@@ -787,7 +799,8 @@ pub struct EdgeInput {
 }
 
 ///|
-pub fn EdgeInput::new(
+#alias(new, pending_deprecated="Use `EdgeInput(...)` instead")
+pub fn EdgeInput::EdgeInput(
   index : Int32,
   src_id : String,
   dst_id : String,
@@ -944,7 +957,11 @@ pub struct StyleValue {
 }
 
 ///|
-pub fn StyleValue::new(value : String, range : @lexer.Range) -> StyleValue {
+#alias(new, pending_deprecated="Use `StyleValue(...)` instead")
+pub fn StyleValue::StyleValue(
+  value : String,
+  range : @lexer.Range,
+) -> StyleValue {
   { value, range, }
 }
 
@@ -1070,7 +1087,8 @@ pub struct StyleInput {
 }
 
 ///|
-pub fn StyleInput::new() -> StyleInput {
+#alias(new, pending_deprecated="Use `StyleInput(...)` instead")
+pub fn StyleInput::StyleInput() -> StyleInput {
   {
     opacity: None,
     stroke: None,

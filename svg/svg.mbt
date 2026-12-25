@@ -35,7 +35,8 @@ pub struct Svg {
 
 ///|
 /// Create a new SVG document
-pub fn Svg::new(width : Double, height : Double) -> Svg {
+#alias(new, pending_deprecated="Use `Svg(...)` instead")
+pub fn Svg::Svg(width : Double, height : Double) -> Svg {
   {
     width,
     height,
@@ -1156,7 +1157,8 @@ pub struct PathBuilder {
 }
 
 ///|
-pub fn PathBuilder::new() -> PathBuilder {
+#alias(new, pending_deprecated="Use `PathBuilder(...)` instead")
+pub fn PathBuilder::PathBuilder() -> PathBuilder {
   { commands: [], }
 }
 

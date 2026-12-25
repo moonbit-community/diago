@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago/svg"
 
 // Values
@@ -66,6 +66,8 @@ pub fn text(Double, Double, String, font_family? : String, font_size? : Int32, t
 pub struct PathBuilder {
   commands : Array[String]
 }
+#alias(new, pending_deprecated)
+pub fn PathBuilder::PathBuilder() -> Self
 pub fn PathBuilder::arc_to(Self, Double, Double, Double, Double, large_arc? : Bool, sweep? : Bool) -> Self
 pub fn PathBuilder::build(Self) -> String
 pub fn PathBuilder::close(Self) -> Self
@@ -74,7 +76,6 @@ pub fn PathBuilder::cubic_to(Self, Double, Double, Double, Double, Double, Doubl
 pub fn PathBuilder::h_to(Self, Double) -> Self
 pub fn PathBuilder::line_to(Self, Double, Double) -> Self
 pub fn PathBuilder::move_to(Self, Double, Double) -> Self
-pub fn PathBuilder::new() -> Self
 pub fn PathBuilder::quad_to(Self, Double, Double, Double, Double) -> Self
 pub fn PathBuilder::smooth_cubic_to(Self, Double, Double, Double, Double) -> Self
 pub fn PathBuilder::v_rel(Self, Double) -> Self
@@ -93,6 +94,8 @@ pub struct Svg {
   scripts : Array[String]
   root_attrs : Array[(String, String)]
 }
+#alias(new, pending_deprecated)
+pub fn Svg::Svg(Double, Double) -> Self
 pub fn Svg::add(Self, String) -> Unit
 pub fn Svg::add_def(Self, String) -> Unit
 pub fn Svg::add_root_attr(Self, String, String) -> Unit
@@ -102,7 +105,6 @@ pub fn Svg::defs(Self) -> Array[String]
 pub fn Svg::elements(Self) -> Array[String]
 pub fn Svg::height(Self) -> Double
 pub fn Svg::include_xml_declaration(Self) -> Bool
-pub fn Svg::new(Double, Double) -> Self
 pub fn Svg::open_group(Self, String) -> Unit
 pub fn Svg::open_group_with_filter(Self, String) -> Unit
 pub fn Svg::open_group_with_id(Self, String, String) -> Unit

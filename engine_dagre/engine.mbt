@@ -24,7 +24,8 @@ pub struct DagreEngine {
 }
 
 ///|
-pub fn DagreEngine::new() -> DagreEngine {
+#alias(new, pending_deprecated="Use `DagreEngine(...)` instead")
+pub fn DagreEngine::DagreEngine() -> DagreEngine {
   { _marker: (), }
 }
 

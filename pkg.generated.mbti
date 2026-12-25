@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/diago"
 
 import {
@@ -68,7 +68,8 @@ pub struct CompileOptions {
   salt : String?
   omit_version : Bool?
 }
-pub fn CompileOptions::new() -> Self
+#alias(new, pending_deprecated)
+pub fn CompileOptions::CompileOptions() -> Self
 pub fn CompileOptions::with_center(Self, Bool?) -> Self
 pub fn CompileOptions::with_dark_theme_id(Self, Int32?) -> Self
 pub fn CompileOptions::with_dark_theme_overrides(Self, @diagram.ThemeOverrides?) -> Self
@@ -147,7 +148,8 @@ pub fn OutputMode::to_repr(Self) -> @debug.Repr
 pub struct ParseOptions {
   import_resolver : @ir.ImportResolver?
 }
-pub fn ParseOptions::new() -> Self
+#alias(new, pending_deprecated)
+pub fn ParseOptions::ParseOptions() -> Self
 pub fn ParseOptions::with_import_resolver(Self, @ir.ImportResolver?) -> Self
 
 #derive(Eq, @debug.Debug)

@@ -102,12 +102,18 @@ pub struct Token {
 }
 
 ///|
-pub fn Position::new(line : Int32, column : Int32, offset : Int32) -> Position {
+#alias(new, pending_deprecated="Use `Position(...)` instead")
+pub fn Position::Position(
+  line : Int32,
+  column : Int32,
+  offset : Int32,
+) -> Position {
   { line, column, offset, }
 }
 
 ///|
-pub fn Range::new(start : Position, end : Position) -> Range {
+#alias(new, pending_deprecated="Use `Range(...)` instead")
+pub fn Range::Range(start : Position, end : Position) -> Range {
   { path: "", start, end, }
 }
 
@@ -128,7 +134,8 @@ pub fn Range::between(a : Range, b : Range) -> Range {
 }
 
 ///|
-pub fn Token::new(kind : TokenKind, range : Range, raw : String) -> Token {
+#alias(new, pending_deprecated="Use `Token(...)` instead")
+pub fn Token::Token(kind : TokenKind, range : Range, raw : String) -> Token {
   { kind, range, raw, }
 }
 

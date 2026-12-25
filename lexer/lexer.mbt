@@ -34,7 +34,8 @@ pub struct LexError {
 
 ///|
 /// Create a new lexer for the given source (in-memory, no path)
-pub fn Lexer::new(source : String) -> Lexer {
+#alias(new, pending_deprecated="Use `Lexer(...)` instead")
+pub fn Lexer::Lexer(source : String) -> Lexer {
   Lexer::with_path("", source)
 }
 
