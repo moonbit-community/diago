@@ -15,8 +15,8 @@
 ///|
 /// A canonical absolute object identity owned by the layout core.
 #derive(Eq, Compare, Hash, Debug)
-pub struct ObjectId {
-  priv value : String
+struct ObjectId {
+  value : String
 }
 
 ///|
