@@ -46,10 +46,10 @@ pub fn LayoutProblemError::message(self : LayoutProblemError) -> String {
 /// Object and edge lookup fields use canonical absolute source syntax. Internal
 /// identity indexes are retained so engine results can be validated through the
 /// same interface.
-pub struct LayoutProblem {
-  priv graph : @graph.GraphInput
-  priv object_ids : Map[String, Bool]
-  priv edge_indices : Map[Int32, Bool]
+struct LayoutProblem {
+  graph : @graph.GraphInput
+  object_ids : Map[String, Bool]
+  edge_indices : Map[Int32, Bool]
 }
 
 ///|

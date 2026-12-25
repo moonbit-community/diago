@@ -85,12 +85,14 @@ try {
     const imports = probe.imports.map((path) =>
       `  "moonbit-community/diago${path ? `/${path}` : ""}",`).join("\n");
     await writeFile(resolve(workspace, name, "moon.pkg"),
-      `import {\n${imports}\n}\nsupported_targets = "all"\npkgtype(kind: "foreign_library")\noptions(link: { "js": { "exports": ["render"], "format": "esm" }, "wasm": { "exports": ["render"] } })\n`);
-    await writeFile(resolve(workspace, name, "main.mbt"), `///|\n${probe.source}\n`);
+      `import {\n${imports}\n}\nsupported_targets = "all"\npkgtype(kind: "foreign_library")\noptions(link: { "js": { "format": "esm" } })\n`);
+    await writeFile(resolve(workspace, name, "main.mbt"), `///|\n#export_name("render")\n${probe.source}\n`);
   }
 
   const fonts = await readBundledFonts();
-  const fingerprints = fonts.map(({ data }) => data.subarray(0, 256));
+  // Use a 128-byte SFNT table-directory prefix: unique per bundled font and
+  // short enough not to cross zero-run Wasm data-segment splits.
+  const fingerprints = fonts.map(({ data }) => data.subarray(0, 128));
   const report = {};
   const renderers = {};
   for (const name of Object.keys(probes)) {
