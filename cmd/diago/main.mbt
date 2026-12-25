@@ -172,7 +172,7 @@ fn replace_extension(path : String, new_ext : String) -> String {
   // Find last dot
   let mut last_dot = -1
   for i in 0..<path.length() {
-    if path.code_unit_at(i) == '.'.to_int().to_uint16() {
+    if path[i] == '.'.to_int().to_uint16() {
       last_dot = i
     }
   }
@@ -180,7 +180,7 @@ fn replace_extension(path : String, new_ext : String) -> String {
     // Build base string manually
     let buf = StringBuilder()
     for j in 0..<last_dot {
-      buf.write_char(path.code_unit_at(j).to_int().unsafe_to_char())
+      buf.write_char(path[j].to_int().unsafe_to_char())
     }
     buf.to_string() + new_ext
   } else {
@@ -413,7 +413,7 @@ fn parse_override_pairs(raw : String) -> @diagram.ThemeOverrides? {
 ///|
 fn find_pair_separator(s : String) -> Int32 {
   for i in 0..<s.length() {
-    let ch = s.code_unit_at(i).to_int().unsafe_to_char()
+    let ch = s[i].to_int().unsafe_to_char()
     if ch == '=' || ch == ':' {
       return i
     }
@@ -439,7 +439,7 @@ fn string_slice(s : String, start : Int32, end : Int32) -> String {
   }
   let sb = StringBuilder()
   for i in start..<end {
-    sb.write_char(s.code_unit_at(i).to_int().unsafe_to_char())
+    sb.write_char(s[i].to_int().unsafe_to_char())
   }
   sb.to_string()
 }

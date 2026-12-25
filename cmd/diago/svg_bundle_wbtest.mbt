@@ -251,7 +251,7 @@ async fn remove_test_dir(path : String) -> Unit {
 
 ///|
 fn ascii_bytes(text : String) -> Bytes {
-  Bytes::makei(text.length(), fn(i) { text.code_unit_at(i).to_int().to_byte() })
+  Bytes::makei(text.length(), fn(i) { text[i].to_int().to_byte() })
 }
 
 ///|

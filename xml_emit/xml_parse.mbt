@@ -58,7 +58,7 @@ fn Parser::peek_u16(self : Parser) -> UInt16? {
   if self.eof() {
     None
   } else {
-    Some(self.s.code_unit_at(self.pos))
+    Some(self.s[self.pos])
   }
 }
 
@@ -103,7 +103,7 @@ fn substring_range(s : String, start : Int32, end_ : Int32) -> String {
   }
   let buf = StringBuilder()
   for i in start..<end_ {
-    buf.write_char(s.code_unit_at(i).to_int().unsafe_to_char())
+    buf.write_char(s[i].to_int().unsafe_to_char())
   }
   buf.to_string()
 }
@@ -115,7 +115,7 @@ fn Parser::starts_with(self : Parser, pat : String) -> Bool {
   }
   let mut i = 0
   while i < pat.length() {
-    if self.s.code_unit_at(self.pos + i) != pat.code_unit_at(i) {
+    if self.s[self.pos + i] != pat[i] {
       return false
     }
     i = i + 1

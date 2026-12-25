@@ -848,7 +848,7 @@ fn bytes_has_prefix_ascii(bytes : Bytes, text : String) -> Bool {
     return false
   }
   for i in 0..<text.length() {
-    if bytes[i].to_int() != text.code_unit_at(i).to_int() {
+    if bytes[i].to_int() != text[i].to_int() {
       return false
     }
   }
@@ -865,7 +865,7 @@ fn bytes_window_equals_ascii(
     return false
   }
   for i in 0..<text.length() {
-    if bytes[start + i].to_int() != text.code_unit_at(i).to_int() {
+    if bytes[start + i].to_int() != text[i].to_int() {
       return false
     }
   }
@@ -948,7 +948,7 @@ fn find_substring_from(s : String, pattern : String, start : Int32) -> Int32? {
   while i <= limit {
     let mut matched = true
     for j in 0..<pattern.length() {
-      if s.code_unit_at(i + j) != pattern.code_unit_at(j) {
+      if s[i + j] != pattern[j] {
         matched = false
         break
       }
@@ -990,7 +990,7 @@ fn is_space(c : Char) -> Bool {
 
 ///|
 fn char_at(s : String, i : Int32) -> Char {
-  s.code_unit_at(i).to_int().unsafe_to_char()
+  s[i].to_int().unsafe_to_char()
 }
 
 ///|

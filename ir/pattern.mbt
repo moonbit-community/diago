@@ -252,7 +252,7 @@ fn string_index_of(s : String, sub : String) -> Int32? {
   for i in 0..<(s.length() - sub.length() + 1) {
     let mut matches = true
     for j in 0..<sub.length() {
-      if s.code_unit_at(i + j) != sub.code_unit_at(j) {
+      if s[i + j] != sub[j] {
         matches = false
         break
       }
@@ -272,7 +272,7 @@ fn string_substring(s : String, start : Int32) -> String {
   }
   let buf = StringBuilder()
   for i in start..<s.length() {
-    let code = s.code_unit_at(i).to_int()
+    let code = s[i].to_int()
     buf.write_char(code.unsafe_to_char())
   }
   buf.to_string()
@@ -486,12 +486,12 @@ pub fn filter_value_matches(actual : String, pattern : String) -> Bool {
   let mut star_match_index = 0
   while actual_index < actual.length() {
     if pattern_index < pattern.length() &&
-      pattern.code_unit_at(pattern_index) != '*'.to_int().to_uint16() &&
-      pattern.code_unit_at(pattern_index) == actual.code_unit_at(actual_index) {
+      pattern[pattern_index] != '*'.to_int().to_uint16() &&
+      pattern[pattern_index] == actual[actual_index] {
       actual_index = actual_index + 1
       pattern_index = pattern_index + 1
     } else if pattern_index < pattern.length() &&
-      pattern.code_unit_at(pattern_index) == '*'.to_int().to_uint16() {
+      pattern[pattern_index] == '*'.to_int().to_uint16() {
       star_index = pattern_index
       star_match_index = actual_index
       pattern_index = pattern_index + 1
@@ -504,7 +504,7 @@ pub fn filter_value_matches(actual : String, pattern : String) -> Bool {
     }
   }
   while pattern_index < pattern.length() &&
-        pattern.code_unit_at(pattern_index) == '*'.to_int().to_uint16() {
+        pattern[pattern_index] == '*'.to_int().to_uint16() {
     pattern_index = pattern_index + 1
   }
   pattern_index == pattern.length()

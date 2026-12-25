@@ -357,7 +357,7 @@ fn extract_filename(path : String) -> String {
   // Find last /
   let mut last_slash = -1
   for i in 0..<path.length() {
-    if path.code_unit_at(i) == '/'.to_int().to_uint16() {
+    if path[i] == '/'.to_int().to_uint16() {
       last_slash = i
     }
   }
@@ -365,14 +365,14 @@ fn extract_filename(path : String) -> String {
   // Find last .
   let mut last_dot = path.length()
   for i in start..<path.length() {
-    if path.code_unit_at(i) == '.'.to_int().to_uint16() {
+    if path[i] == '.'.to_int().to_uint16() {
       last_dot = i
     }
   }
   // Extract filename
   let buf = StringBuilder()
   for i in start..<last_dot {
-    buf.write_char(path.code_unit_at(i).to_int().unsafe_to_char())
+    buf.write_char(path[i].to_int().unsafe_to_char())
   }
   buf.to_string()
 }
