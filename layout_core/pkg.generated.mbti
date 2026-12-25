@@ -28,16 +28,12 @@ pub fn LayoutProblemError::not_equal(Self, Self) -> Bool
 pub fn LayoutProblemError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct LayoutProblem {
-  // private fields
-}
+type LayoutProblem
 pub fn LayoutProblem::graph(Self) -> @graph.GraphInput
 pub fn LayoutProblem::validate_patch(Self, @graph.LayoutPatch) -> Unit raise LayoutProblemError
 
 #derive(Compare, Eq, Hash, @debug.Debug)
-pub struct ObjectId {
-  // private fields
-}
+type ObjectId
 #alias(new, pending_deprecated)
 pub fn ObjectId::ObjectId(String) -> Self
 pub fn ObjectId::compare(Self, Self) -> Int32

@@ -60,13 +60,13 @@ pub fn cdata(content : String) -> String {
   let mut i = 0
   while i < content.length() {
     if i + 2 < content.length() &&
-      content.code_unit_at(i).to_int().unsafe_to_char() == ']' &&
-      content.code_unit_at(i + 1).to_int().unsafe_to_char() == ']' &&
-      content.code_unit_at(i + 2).to_int().unsafe_to_char() == '>' {
+      content[i].to_int().unsafe_to_char() == ']' &&
+      content[i + 1].to_int().unsafe_to_char() == ']' &&
+      content[i + 2].to_int().unsafe_to_char() == '>' {
       sb.write_string("]]]]><![CDATA[>")
       i = i + 3
     } else {
-      sb.write_char(content.code_unit_at(i).to_int().unsafe_to_char())
+      sb.write_char(content[i].to_int().unsafe_to_char())
       i = i + 1
     }
   }

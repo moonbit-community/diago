@@ -171,7 +171,7 @@ fn string_slice(s : String, start : Int32, end : Int32) -> String {
   let sb = StringBuilder()
   let mut i = start
   while i < end && i < s.length() {
-    sb.write_char(s.code_unit_at(i).to_int().unsafe_to_char())
+    sb.write_char(s[i].to_int().unsafe_to_char())
     i += 1
   }
   sb.to_string()

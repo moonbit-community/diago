@@ -617,7 +617,7 @@ fn slice_string(s : String, start : Int32, end : Int32) -> String {
   }
   let sb = StringBuilder()
   for i in from..<to {
-    sb.write_char(s.code_unit_at(i).to_int().unsafe_to_char())
+    sb.write_char(s[i].to_int().unsafe_to_char())
   }
   sb.to_string()
 }

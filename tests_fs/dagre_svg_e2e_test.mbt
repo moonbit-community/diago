@@ -141,7 +141,7 @@ fn normalize_svg_wrapper_classes(svg : String) -> String {
       i = tag_end + 1
       continue
     }
-    match svg.code_unit_at(i).to_int().unsafe_to_char().to_string() {
+    match svg[i].to_int().unsafe_to_char().to_string() {
       ch => out.write_string(ch)
     }
     i += 1
@@ -227,7 +227,7 @@ fn is_svg_wrapper_class_token(token : String) -> Bool {
   let mut seen_padding = false
   let mut padding_count = 0
   for i = 0; i < token.length(); i = i + 1 {
-    let ch = token.code_unit_at(i)
+    let ch = token[i]
     if ch == '=' {
       if i < token.length() - 2 {
         return false

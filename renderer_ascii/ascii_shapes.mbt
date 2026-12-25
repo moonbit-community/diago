@@ -1181,15 +1181,15 @@ fn draw_document(
   let r_curve : Array[Char] = []
   for i = 0; i < n; i = i + 1 {
     if i < h_curve {
-      l_curve.push(b_curve.code_unit_at(i).to_int().unsafe_to_char())
-      r_curve.push(t_curve.code_unit_at(i).to_int().unsafe_to_char())
+      l_curve.push(b_curve[i].to_int().unsafe_to_char())
+      r_curve.push(t_curve[i].to_int().unsafe_to_char())
     } else if abs_int(i - n + 1) < h_curve {
       let idx = abs_int(i - n + 1)
-      l_curve.push(b_curve.code_unit_at(idx).to_int().unsafe_to_char())
-      r_curve.push(t_curve.code_unit_at(idx).to_int().unsafe_to_char())
+      l_curve.push(b_curve[idx].to_int().unsafe_to_char())
+      r_curve.push(t_curve[idx].to_int().unsafe_to_char())
     } else {
-      l_curve.push(b_curve.code_unit_at(3).to_int().unsafe_to_char())
-      r_curve.push(t_curve.code_unit_at(3).to_int().unsafe_to_char())
+      l_curve.push(b_curve[3].to_int().unsafe_to_char())
+      r_curve.push(t_curve[3].to_int().unsafe_to_char())
     }
   }
 
@@ -1421,7 +1421,7 @@ fn split_class_member_visibility(raw_name : String) -> (String, Bool, String) {
   if raw_name == "" {
     return ("", false, "")
   }
-  let first = raw_name.code_unit_at(0).to_int().unsafe_to_char()
+  let first = raw_name[0].to_int().unsafe_to_char()
   if first == '+' || first == '-' || first == '#' || first == '~' {
     (
       string_slice(raw_name, 1, raw_name.length()),
