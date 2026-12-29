@@ -207,7 +207,12 @@ fn main {
   let fixture_meta = repo_root + "/testdata/d2-official"
   let fixture_root = fixture_meta + "/d2-docs"
   let result_root = match @env.get_env_var("DIAGO_D2_RESULTS_DIR") {
-    Some(dir) if !dir.is_empty() => dir
+    Some(dir) if !dir.is_empty() =>
+      if @path.Path(dir).is_absolute() {
+        @path.Path(dir).normalize().to_string()
+      } else {
+        @path.Path(repo_root).join(@path.Path(dir)).normalize().to_string()
+      }
     _ => repo_root + "/_build/d2-official-compat"
   }
   let inventory : Array[String] = []
