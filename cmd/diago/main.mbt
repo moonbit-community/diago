@@ -122,7 +122,7 @@ fn parse_dump_input_engine(name : String) -> DumpInputEngine? {
 }
 
 ///|
-async fn main {
+fn main {
   let request = match parse_cli_request(@env.args(), @env.get_env_vars()) {
     Ok(req) => req
     Err(err) => {
