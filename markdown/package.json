@@ -33,11 +33,11 @@
     }
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "moon run --target native scripts/build.mbtx",
     "check": "tsc --noEmit",
     "test": "npm run build && node --test test/*.test.mjs",
     "test:corpus": "npm run build && node scripts/test-corpus.mjs",
-    "test:package": "npm run build && node scripts/check-package.mjs",
+    "test:package": "npm run build && moon run --target native scripts/check-package.mbtx",
     "prepack": "npm run build"
   },
   "peerDependencies": {

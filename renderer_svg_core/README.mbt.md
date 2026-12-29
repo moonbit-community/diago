@@ -120,7 +120,7 @@ tables or extract measurements from the font.
 Export the original matching font assets for hosting with:
 
 ```bash
-node scripts/export_font_assets.mjs _build/font-assets
+moon run --target wasm scripts/export_font_assets.mbtx -- _build/font-assets
 ```
 
 This writes `sans-regular.ttf`, `sans-bold.ttf`, `sans-semibold.ttf`,

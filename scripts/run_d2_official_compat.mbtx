@@ -1,0 +1,457 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/crypto/sha256",
+  "moonbitlang/core/diff",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+let expected_count : Int32 = 187
+
+///|
+async fn eprintln(msg : String) -> Unit {
+  @stdio.stderr.text.write(msg + "\n")
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = match @env.current_dir() {
+    Some(d) => d
+    None => "."
+  }
+  for _ in 0..<20 {
+    let manifest = dir + "/moon.mod"
+    if @fs.exists(manifest) {
+      let content = @fs.read_text(manifest) catch { _ => "" }
+      if content.contains("name = \"moonbit-community/diago\"") {
+        return dir
+      }
+    }
+    let parent = @path.Path(dir).dirname().to_string()
+    if parent == dir || parent.is_empty() {
+      break
+    }
+    dir = parent
+  }
+  let args = @env.args()
+  if !args.is_empty() {
+    let mut p = @path.Path(args[0]).dirname().to_string()
+    for _ in 0..<20 {
+      let manifest = p + "/moon.mod"
+      if @fs.exists(manifest) {
+        let content = @fs.read_text(manifest) catch { _ => "" }
+        if content.contains("name = \"moonbit-community/diago\"") {
+          return p
+        }
+      }
+      let parent = @path.Path(p).dirname().to_string()
+      if parent == p || parent.is_empty() {
+        break
+      }
+      p = parent
+    }
+  }
+  fail("Could not locate moonbit-community/diago repository root")
+}
+
+///|
+async fn collect_d2_files(
+  base_dir : String,
+  rel_dir : String,
+  out : Array[String],
+) -> Unit {
+  let full_dir = base_dir + "/" + rel_dir
+  if !@fs.exists(full_dir) {
+    return
+  }
+  let entries = @fs.readdir(full_dir, sort=true)
+  for entry in entries {
+    let rel_path = rel_dir + "/" + entry
+    let full_path = base_dir + "/" + rel_path
+    match @fs.kind(full_path) {
+      Directory => collect_d2_files(base_dir, rel_path, out)
+      Regular => if entry.has_suffix(".d2") { out.push(rel_path) }
+      _ => ()
+    }
+  }
+}
+
+///|
+fn split_lines(text : String) -> Array[String] {
+  let normalized = text.replace_all(old="\r\n", new="\n")
+  let trimmed = match normalized.strip_suffix("\n") {
+    Some(s) => s.to_owned()
+    None => normalized
+  }
+  if trimmed.is_empty() {
+    return []
+  }
+  let result : Array[String] = []
+  for part in trimmed.split("\n") {
+    result.push(part.to_owned())
+  }
+  result
+}
+
+///|
+fn load_tsv_map(content : String) -> Map[String, (String, String)] {
+  let map : Map[String, (String, String)] = Map([])
+  for line in split_lines(content) {
+    if line.is_empty() {
+      continue
+    }
+    let parts : Array[String] = []
+    for p in line.split("\t") {
+      parts.push(p.to_owned())
+    }
+    if parts.length() >= 3 {
+      let key = parts[0]
+      if !map.contains(key) {
+        map[key] = (parts[1], parts[2])
+      }
+    }
+  }
+  map
+}
+
+///|
+fn pad_right(s : String, width : Int32) -> String {
+  if s.length() >= width {
+    return s
+  }
+  let buf = StringBuilder()
+  buf.write_string(s)
+  for _ in s.length()..<width {
+    buf.write_char(' ')
+  }
+  buf.to_string()
+}
+
+///|
+fn strip_d2_suffix(path : String) -> String {
+  match path.strip_suffix(".d2") {
+    Some(stem) => stem.to_owned()
+    None => path
+  }
+}
+
+///|
+fn parse_sha256_line(line : String) -> (String, String)? {
+  let trimmed = line.trim().to_owned()
+  if trimmed.is_empty() {
+    return None
+  }
+  let mut split_at = -1
+  let len = trimmed.length()
+  for i in 0..<len {
+    let cu = trimmed.code_unit_at(i)
+    if cu == ' '.to_int().to_uint16() || cu == '\t'.to_int().to_uint16() {
+      split_at = i
+      break
+    }
+  }
+  if split_at <= 0 {
+    return None
+  }
+  let expected_hash = trimmed[:split_at].to_owned()
+  let mut path_start = split_at
+  while path_start < len {
+    let cu = trimmed.code_unit_at(path_start)
+    if cu != ' '.to_int().to_uint16() && cu != '\t'.to_int().to_uint16() {
+      break
+    }
+    path_start += 1
+  }
+  let mut rel_path = trimmed[path_start:].to_owned()
+  if rel_path.strip_prefix("*") is Some(rest) {
+    rel_path = rest.to_owned()
+  }
+  Some((expected_hash, rel_path))
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() > 1 && (args[1] == "--help" || args[1] == "-h") {
+    println(
+      "Usage: moon run --target native scripts/run_d2_official_compat.mbtx -- [dagre|elk|railway ...]",
+    )
+    return
+  }
+  let engines : Array[String] = if args.length() > 1 {
+    let list : Array[String] = []
+    for i in 1..<args.length() {
+      list.push(args[i])
+    }
+    list
+  } else {
+    ["dagre", "elk", "railway"]
+  }
+  for engine in engines {
+    match engine {
+      "dagre" | "elk" | "railway" => ()
+      _ => {
+        eprintln("Unknown layout engine: " + engine)
+        @env.exit(2)
+      }
+    }
+  }
+  let repo_root = find_repo_root()
+  let fixture_meta = repo_root + "/testdata/d2-official"
+  let fixture_root = fixture_meta + "/d2-docs"
+  let result_root = match @env.get_env_var("DIAGO_D2_RESULTS_DIR") {
+    Some(dir) if !dir.is_empty() => dir
+    _ => repo_root + "/_build/d2-official-compat"
+  }
+  let inventory : Array[String] = []
+  collect_d2_files(fixture_root, "docs", inventory)
+  collect_d2_files(fixture_root, "static", inventory)
+  inventory.sort_by(fn(a, b) { a.lexical_compare(b) })
+  if inventory.length() != expected_count {
+    eprintln(
+      "Expected " +
+      expected_count.to_string() +
+      " fixtures, found " +
+      inventory.length().to_string() +
+      ".",
+    )
+    @env.exit(1)
+  }
+  let expected_inventory = split_lines(
+    @fs.read_text(fixture_meta + "/FILES.txt"),
+  )
+  if inventory != expected_inventory {
+    let d = @diff.Diff::Diff(old=expected_inventory, new=inventory)
+    let hunks = d.group(context=3)
+    let buf = StringBuilder()
+    buf.write_string("--- FILES.txt\n+++ actual\n")
+    for hunk in hunks {
+      buf.write_string(hunk.render(show=line => line))
+    }
+    eprintln(buf.to_string())
+    eprintln("Fixture inventory differs from FILES.txt.")
+    @env.exit(1)
+  }
+  let sha_lines = split_lines(@fs.read_text(fixture_meta + "/SHA256SUMS"))
+  for line in sha_lines {
+    guard parse_sha256_line(line) is Some((expected_hash, rel_path)) else {
+      continue
+    }
+    let bytes = @fs.read_binary(fixture_root + "/" + rel_path)
+    let actual_hash = @hex.encode(@sha256.sum256(bytes))
+    if actual_hash != expected_hash {
+      eprintln(
+        "Fixture checksum verification failed for " +
+        rel_path +
+        ": expected " +
+        expected_hash +
+        ", got " +
+        actual_hash,
+      )
+      @env.exit(1)
+    }
+  }
+  @process.run(
+    "moon",
+    ["build", "--target", "native", "--release", "cmd/diago"],
+    cwd=repo_root,
+    stdin=Inherit,
+    stdout=Inherit,
+    stderr=Inherit,
+    accepted_exit_code=code => code == 0,
+  )
+  |> ignore
+  let diago = repo_root + "/_build/native/release/build/cmd/diago/diago.exe"
+  @fs.remove(result_root, recursive=true, allow_missing=true)
+  @fs.mkdir(result_root, recursive=true, allow_existing=true)
+  let results_path = result_root + "/results.tsv"
+  let skipped_map = load_tsv_map(@fs.read_text(fixture_meta + "/skipped.tsv"))
+  let expected_failures = load_tsv_map(
+    @fs.read_text(fixture_meta + "/expected-failures.tsv"),
+  )
+  let rows : Array[(String, String, String, String)] = []
+  let results_buf = StringBuilder()
+  results_buf.write_string("engine\toutcome\tcategory\tpath\n")
+  let mut regressions = 0
+  for engine in engines {
+    for rel_path in inventory {
+      if skipped_map.get(rel_path) is Some((skip_cat, _)) {
+        rows.push((engine, "skip", skip_cat, rel_path))
+        results_buf.write_string(
+          engine + "\tskip\t" + skip_cat + "\t" + rel_path + "\n",
+        )
+        continue
+      }
+      let stem = strip_d2_suffix(rel_path)
+      let output = result_root + "/" + engine + "/output/" + stem + ".svg"
+      let log_path = result_root + "/" + engine + "/logs/" + stem + ".log"
+      @fs.mkdir(
+        @path.Path(output).dirname().to_string(),
+        recursive=true,
+        allow_existing=true,
+      )
+      @fs.mkdir(
+        @path.Path(log_path).dirname().to_string(),
+        recursive=true,
+        allow_existing=true,
+      )
+      let expected = expected_failures.get(rel_path)
+      let proc = @process.run(
+        diago,
+        [
+          "render",
+          "--layout",
+          engine,
+          "--no-bundle",
+          fixture_root + "/" + rel_path,
+          output,
+        ],
+        cwd=repo_root,
+        stdin=Empty,
+        stdout=Collect,
+        stderr=Collect,
+        accepted_exit_code=_ => true,
+      )
+      let log_text = proc.stdout_text() + proc.stderr_text()
+      @fs.write_text(log_path, log_text, create_mode=CreateOrTruncate)
+      if proc.exit_code == 0 {
+        let mut category = "-"
+        let has_content = if @fs.exists(output) {
+          @fs.file_size(output) > 0L
+        } else {
+          false
+        }
+        if !has_content {
+          category = "template"
+        } else {
+          let svg_text = @fs.read_text(output)
+          if !svg_text.contains("<svg") {
+            rows.push((engine, "unexpected_fail", "invalid-output", rel_path))
+            results_buf.write_string(
+              engine + "\tunexpected_fail\tinvalid-output\t" + rel_path + "\n",
+            )
+            regressions += 1
+            continue
+          }
+        }
+        match expected {
+          Some((exp_cat, _)) => {
+            rows.push((engine, "xpass", exp_cat, rel_path))
+            results_buf.write_string(
+              engine + "\txpass\t" + exp_cat + "\t" + rel_path + "\n",
+            )
+            regressions += 1
+          }
+          None => {
+            rows.push((engine, "pass", category, rel_path))
+            results_buf.write_string(
+              engine + "\tpass\t" + category + "\t" + rel_path + "\n",
+            )
+          }
+        }
+        continue
+      }
+      match expected {
+        None => {
+          rows.push((engine, "unexpected_fail", "unclassified", rel_path))
+          results_buf.write_string(
+            engine + "\tunexpected_fail\tunclassified\t" + rel_path + "\n",
+          )
+          regressions += 1
+        }
+        Some((exp_cat, diagnostic)) =>
+          if log_text.contains(diagnostic) {
+            rows.push((engine, "xfail", exp_cat, rel_path))
+            results_buf.write_string(
+              engine + "\txfail\t" + exp_cat + "\t" + rel_path + "\n",
+            )
+          } else {
+            rows.push((engine, "changed_fail", exp_cat, rel_path))
+            results_buf.write_string(
+              engine + "\tchanged_fail\t" + exp_cat + "\t" + rel_path + "\n",
+            )
+            regressions += 1
+          }
+      }
+    }
+  }
+  @fs.write_text(
+    results_path,
+    results_buf.to_string(),
+    create_mode=CreateOrTruncate,
+  )
+  println("")
+  println("D2 official compatibility results")
+  println("Results: " + results_path)
+  for engine in engines {
+    let mut pass = 0
+    let mut skip = 0
+    let mut xfail = 0
+    let mut xpass = 0
+    let mut unexpected_fail = 0
+    let mut changed_fail = 0
+    for row in rows {
+      let (row_engine, outcome, _, _) = row
+      if row_engine != engine {
+        continue
+      }
+      match outcome {
+        "pass" => pass += 1
+        "skip" => skip += 1
+        "xfail" => xfail += 1
+        "xpass" => xpass += 1
+        "unexpected_fail" => unexpected_fail += 1
+        "changed_fail" => changed_fail += 1
+        _ => ()
+      }
+    }
+    println(
+      pad_right(engine, 8) +
+      " pass=" +
+      pass.to_string() +
+      " skip=" +
+      skip.to_string() +
+      " xfail=" +
+      xfail.to_string() +
+      " xpass=" +
+      xpass.to_string() +
+      " unexpected_fail=" +
+      unexpected_fail.to_string() +
+      " changed_fail=" +
+      changed_fail.to_string(),
+    )
+  }
+  println("")
+  println("Expected failure categories across selected engines")
+  let xfail_cats : Map[String, Int32] = Map([])
+  for row in rows {
+    let (_, outcome, category, _) = row
+    if outcome == "xfail" {
+      let cur = xfail_cats.get(category).unwrap_or(0)
+      xfail_cats[category] = cur + 1
+    }
+  }
+  let cat_names : Array[String] = []
+  for entry in xfail_cats {
+    cat_names.push(entry.0)
+  }
+  cat_names.sort_by(fn(a, b) { a.lexical_compare(b) })
+  for cat in cat_names {
+    let count = xfail_cats.get(cat).unwrap_or(0)
+    println(cat + "\t" + count.to_string())
+  }
+  if regressions > 0 {
+    eprintln(
+      regressions.to_string() +
+      " compatibility result(s) require baseline review.",
+    )
+    @env.exit(1)
+  }
+}

@@ -1,0 +1,104 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = match @env.current_dir() {
+    Some(d) => d
+    None => "."
+  }
+  for _ in 0..<20 {
+    let manifest = dir + "/moon.mod"
+    if @fs.exists(manifest) {
+      let content = @fs.read_text(manifest) catch { _ => "" }
+      if content.contains("name = \"moonbit-community/diago\"") {
+        return dir
+      }
+    }
+    let parent = @path.Path(dir).dirname().to_string()
+    if parent == dir || parent.is_empty() {
+      break
+    }
+    dir = parent
+  }
+  let args = @env.args()
+  if !args.is_empty() {
+    let mut p = @path.Path(args[0]).dirname().to_string()
+    for _ in 0..<20 {
+      let manifest = p + "/moon.mod"
+      if @fs.exists(manifest) {
+        let content = @fs.read_text(manifest) catch { _ => "" }
+        if content.contains("name = \"moonbit-community/diago\"") {
+          return p
+        }
+      }
+      let parent = @path.Path(p).dirname().to_string()
+      if parent == p || parent.is_empty() {
+        break
+      }
+      p = parent
+    }
+  }
+  fail("Could not locate moonbit-community/diago repository root")
+}
+
+///|
+async fn run_checked(cmd : String, args : Array[String], cwd : String) -> Unit {
+  @process.run(cmd, args, cwd~, stdin=Inherit, stdout=Inherit, stderr=Inherit, accepted_exit_code=code => {
+    code == 0
+  })
+  |> ignore
+}
+
+///|
+async fn copy_file(src : String, dst : String) -> Unit {
+  let data = @fs.read_binary(src)
+  @fs.write_binary(dst, data, create_mode=CreateOrTruncate)
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() > 1 && (args[1] == "--help" || args[1] == "-h") {
+    println("Usage: moon run --target native web/build.mbtx")
+    println("Build WASM and copy playground assets for local testing.")
+    return
+  }
+  let root_dir = find_repo_root()
+  println("Building WASM...")
+  run_checked(
+    "moon",
+    ["build", "cmd/wasm", "--target", "wasm", "--release"],
+    root_dir,
+  )
+  println("Building CodeMirror editor...")
+  run_checked("npm", ["ci", "--prefix", "web"], root_dir)
+  run_checked("npm", ["run", "build", "--prefix", "web"], root_dir)
+  println("Copying wasm.wasm...")
+  copy_file(
+    root_dir + "/_build/wasm/release/build/cmd/wasm/wasm.wasm",
+    root_dir + "/web/wasm.wasm",
+  )
+  println("Checking WASM ABI...")
+  run_checked("node", ["scripts/wasm_smoke.mjs", "web/wasm.wasm"], root_dir)
+  println("Copying examples...")
+  let web_examples = root_dir + "/web/examples"
+  @fs.remove(web_examples, recursive=true, allow_missing=true)
+  @fs.mkdir(web_examples, recursive=true, allow_existing=true)
+  let examples_dir = root_dir + "/examples"
+  for entry in @fs.readdir(examples_dir, sort=true) {
+    if entry.has_suffix(".d2") {
+      copy_file(examples_dir + "/" + entry, web_examples + "/" + entry)
+    }
+  }
+  println("Done! To test locally:")
+  println("  cd web && python3 -m http.server 8080")
+  println("  open http://localhost:8080")
+}

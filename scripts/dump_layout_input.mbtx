@@ -1,0 +1,108 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn eprintln(msg : String) -> Unit {
+  @stdio.stderr.text.write(msg + "\n")
+}
+
+///|
+fn usage() -> String {
+  let buf = StringBuilder()
+  buf.write_string(
+    "Usage: moon run --target native scripts/dump_layout_input.mbtx -- <out-dir> [--engine elk|dagre] [examples/* ...]\n",
+  )
+  buf.write_string("\n")
+  buf.write_string("Internal helper for layout-debug input dumps.\n")
+  buf.write_string("It invokes the hidden CLI subcommand `__dump-input`.")
+  buf.to_string()
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = match @env.current_dir() {
+    Some(d) => d
+    None => "."
+  }
+  for _ in 0..<20 {
+    let manifest = dir + "/moon.mod"
+    if @fs.exists(manifest) {
+      let content = @fs.read_text(manifest) catch { _ => "" }
+      if content.contains("name = \"moonbit-community/diago\"") {
+        return dir
+      }
+    }
+    let parent = @path.Path(dir).dirname().to_string()
+    if parent == dir || parent.is_empty() {
+      break
+    }
+    dir = parent
+  }
+  let args = @env.args()
+  if !args.is_empty() {
+    let mut p = @path.Path(args[0]).dirname().to_string()
+    for _ in 0..<20 {
+      let manifest = p + "/moon.mod"
+      if @fs.exists(manifest) {
+        let content = @fs.read_text(manifest) catch { _ => "" }
+        if content.contains("name = \"moonbit-community/diago\"") {
+          return p
+        }
+      }
+      let parent = @path.Path(p).dirname().to_string()
+      if parent == p || parent.is_empty() {
+        break
+      }
+      p = parent
+    }
+  }
+  fail("Could not locate moonbit-community/diago repository root")
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() < 2 {
+    eprintln(usage())
+    @env.exit(1)
+  }
+  if args[1] == "--help" || args[1] == "-h" {
+    println(usage())
+    return
+  }
+  let root_dir = find_repo_root()
+  let out_dir = args[1]
+  let mut engine = "elk"
+  let mut idx = 2
+  if args.length() >= 4 && args[2] == "--engine" {
+    engine = args[3]
+    idx = 4
+  }
+  let cmd_args : Array[String] = [
+    "run", "--target", "native", "cmd/diago", "--", "__dump-input", "--engine", engine,
+    "--out-dir", out_dir,
+  ]
+  for i in idx..<args.length() {
+    cmd_args.push(args[i])
+  }
+  let result = @process.run(
+    "moon",
+    cmd_args,
+    cwd=root_dir,
+    stdin=Inherit,
+    stdout=Inherit,
+    stderr=Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if result.exit_code != 0 {
+    @env.exit(result.exit_code)
+  }
+}

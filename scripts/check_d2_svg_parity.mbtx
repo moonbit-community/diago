@@ -1,0 +1,2032 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/crypto/sha256",
+  "moonbitlang/core/diff",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/env",
+  "moonbitlang/core/hashset",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+let expected_official_count : Int32 = 187
+
+///|
+let svg_ns : String = "http://www.w3.org/2000/svg"
+
+///|
+let xlink_ns : String = "http://www.w3.org/1999/xlink"
+
+///|
+let xml_ns : String = "http://www.w3.org/XML/1998/namespace"
+
+///|
+struct XmlElement {
+  tag : String
+  attrib : Array[(String, String)]
+  mut text : String
+  mut tail : String
+  children : Array[XmlElement]
+}
+
+///|
+struct SvgComparison {
+  equal : Bool
+  category : String
+  expected : String
+  actual : String
+  diff : String
+}
+
+///|
+struct Fixture {
+  corpus : String
+  display_path : String
+  source_path : String
+}
+
+///|
+struct CliOptions {
+  engines : Array[String]
+  corpus : String
+  paths : Array[String]
+  result_dir : String?
+  d2_bin : String
+  diago_bin : String?
+  release : Bool
+  keep_successes : Bool
+  self_test : Bool
+  show_help : Bool
+}
+
+///|
+struct XmlParser {
+  src : String
+  len : Int32
+  mut pos : Int32
+}
+
+///|
+fn XmlParser::new(raw : String) -> XmlParser {
+  let normalized = raw
+    .replace_all(old="\r\n", new="\n")
+    .replace_all(old="\r", new="\n")
+  let src = match normalized.strip_prefix("\uFEFF") {
+    Some(rest) => rest.to_owned()
+    None => normalized
+  }
+  { src, len: src.length(), pos: 0, }
+}
+
+///|
+fn XmlParser::eof(self : XmlParser) -> Bool {
+  self.pos >= self.len
+}
+
+///|
+fn XmlParser::peek(self : XmlParser) -> Int32 {
+  self.src.code_unit_at(self.pos).to_int()
+}
+
+///|
+fn XmlParser::starts_with(self : XmlParser, prefix : String) -> Bool {
+  let plen = prefix.length()
+  if self.pos + plen > self.len {
+    return false
+  }
+  for i in 0..<plen {
+    if self.src.code_unit_at(self.pos + i) != prefix.code_unit_at(i) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn is_xml_ws(c : Int32) -> Bool {
+  c == ' '.to_int() ||
+  c == '\t'.to_int() ||
+  c == '\n'.to_int() ||
+  c == '\r'.to_int()
+}
+
+///|
+fn is_name_stop(c : Int32) -> Bool {
+  is_xml_ws(c) ||
+  c == '>'.to_int() ||
+  c == '/'.to_int() ||
+  c == '='.to_int() ||
+  c == '<'.to_int()
+}
+
+///|
+fn XmlParser::skip_ws(self : XmlParser) -> Unit {
+  while !self.eof() && is_xml_ws(self.peek()) {
+    self.pos += 1
+  }
+}
+
+///|
+fn XmlParser::skip_until(self : XmlParser, marker : String) -> Unit raise {
+  let mlen = marker.length()
+  while self.pos + mlen <= self.len {
+    if self.starts_with(marker) {
+      self.pos += mlen
+      return
+    }
+    self.pos += 1
+  }
+  fail("Unterminated XML construct; expected " + marker)
+}
+
+///|
+fn XmlParser::skip_doctype(self : XmlParser) -> Unit raise {
+  self.pos += 9 // <!DOCTYPE
+  let mut in_bracket = false
+  let mut quote = 0
+  while !self.eof() {
+    let c = self.peek()
+    self.pos += 1
+    if quote != 0 {
+      if c == quote {
+        quote = 0
+      }
+      continue
+    }
+    if c == '"'.to_int() || c == '\''.to_int() {
+      quote = c
+    } else if c == '['.to_int() {
+      in_bracket = true
+    } else if c == ']'.to_int() && in_bracket {
+      in_bracket = false
+    } else if c == '>'.to_int() && !in_bracket {
+      return
+    }
+  }
+  fail("Unterminated DOCTYPE declaration")
+}
+
+///|
+fn XmlParser::read_name(self : XmlParser) -> String raise {
+  let start = self.pos
+  while !self.eof() && !is_name_stop(self.peek()) {
+    self.pos += 1
+  }
+  if self.pos == start {
+    fail("Expected XML name at offset " + start.to_string())
+  }
+  self.src[start:self.pos].to_owned()
+}
+
+///|
+fn parse_decimal(s : String) -> Int32 raise {
+  let mut acc = 0
+  if s.is_empty() {
+    fail("Empty decimal character reference")
+  }
+  for i in 0..<s.length() {
+    let c = s.code_unit_at(i).to_int()
+    if c < '0'.to_int() || c > '9'.to_int() {
+      fail("Invalid decimal character reference: " + s)
+    }
+    acc = acc * 10 + (c - '0'.to_int())
+  }
+  acc
+}
+
+///|
+fn parse_hex(s : String) -> Int32 raise {
+  let mut acc = 0
+  if s.is_empty() {
+    fail("Empty hex character reference")
+  }
+  for i in 0..<s.length() {
+    let c = s.code_unit_at(i).to_int()
+    let digit = if c >= '0'.to_int() && c <= '9'.to_int() {
+      c - '0'.to_int()
+    } else if c >= 'a'.to_int() && c <= 'f'.to_int() {
+      c - 'a'.to_int() + 10
+    } else if c >= 'A'.to_int() && c <= 'F'.to_int() {
+      c - 'A'.to_int() + 10
+    } else {
+      fail("Invalid hex character reference: " + s)
+    }
+    acc = (acc << 4) | digit
+  }
+  acc
+}
+
+///|
+fn unescape_xml(
+  raw : String,
+  normalize_attr_ws~ : Bool = false,
+) -> String raise {
+  if !normalize_attr_ws && !raw.contains("&") {
+    return raw
+  }
+  let buf = StringBuilder()
+  let len = raw.length()
+  let mut i = 0
+  while i < len {
+    let cu = raw.code_unit_at(i).to_int()
+    if cu == '&'.to_int() {
+      let mut semi = -1
+      let mut j = i + 1
+      while j < len && j < i + 16 {
+        if raw.code_unit_at(j).to_int() == ';'.to_int() {
+          semi = j
+          break
+        }
+        j += 1
+      }
+      if semi < 0 {
+        fail("Unterminated XML entity near offset " + i.to_string())
+      }
+      let entity = raw[i + 1:semi].to_owned()
+      match entity {
+        "amp" => buf.write_char('&')
+        "lt" => buf.write_char('<')
+        "gt" => buf.write_char('>')
+        "quot" => buf.write_char('"')
+        "apos" => buf.write_char('\'')
+        _ =>
+          if entity.strip_prefix("#x") is Some(hex_part) {
+            let code = parse_hex(hex_part.to_owned())
+            buf.write_char(code.unsafe_to_char())
+          } else if entity.strip_prefix("#X") is Some(hex_part) {
+            let code = parse_hex(hex_part.to_owned())
+            buf.write_char(code.unsafe_to_char())
+          } else if entity.strip_prefix("#") is Some(dec_part) {
+            let code = parse_decimal(dec_part.to_owned())
+            buf.write_char(code.unsafe_to_char())
+          } else {
+            fail("Unknown XML entity &" + entity + ";")
+          }
+      }
+      i = semi + 1
+    } else if normalize_attr_ws &&
+      (cu == '\t'.to_int() || cu == '\n'.to_int() || cu == '\r'.to_int()) {
+      buf.write_char(' ')
+      i += 1
+    } else {
+      let ch = raw.get_char(i).unwrap()
+      buf.write_char(ch)
+      i += ch.utf16_len()
+    }
+  }
+  buf.to_string()
+}
+
+///|
+fn XmlParser::read_attr_value(self : XmlParser) -> String raise {
+  if self.eof() {
+    fail("Unexpected EOF while reading attribute value")
+  }
+  let quote = self.peek()
+  if quote != '"'.to_int() && quote != '\''.to_int() {
+    fail("Expected quote for XML attribute value")
+  }
+  self.pos += 1
+  let start = self.pos
+  while !self.eof() && self.peek() != quote {
+    self.pos += 1
+  }
+  if self.eof() {
+    fail("Unterminated XML attribute value")
+  }
+  let raw = self.src[start:self.pos].to_owned()
+  self.pos += 1
+  unescape_xml(raw, normalize_attr_ws=true)
+}
+
+///|
+fn resolve_tag_name(
+  raw_name : String,
+  default_ns : String,
+  prefix_ns : Map[String, String],
+) -> String {
+  match raw_name.find(":") {
+    Some(colon) => {
+      let prefix = raw_name[:colon].to_owned()
+      let local_part = raw_name[colon + 1:].to_owned()
+      match prefix_ns.get(prefix) {
+        Some(uri) => "{" + uri + "}" + local_part
+        None => raw_name
+      }
+    }
+    None =>
+      if default_ns.is_empty() {
+        raw_name
+      } else {
+        "{" + default_ns + "}" + raw_name
+      }
+  }
+}
+
+///|
+fn resolve_attr_name(
+  raw_name : String,
+  prefix_ns : Map[String, String],
+) -> String {
+  match raw_name.find(":") {
+    Some(colon) => {
+      let prefix = raw_name[:colon].to_owned()
+      let local_part = raw_name[colon + 1:].to_owned()
+      if prefix == "xml" {
+        "{" + xml_ns + "}" + local_part
+      } else {
+        match prefix_ns.get(prefix) {
+          Some(uri) => "{" + uri + "}" + local_part
+          None => raw_name
+        }
+      }
+    }
+    None => raw_name
+  }
+}
+
+///|
+fn XmlParser::skip_prolog_misc(self : XmlParser) -> Unit raise {
+  while !self.eof() {
+    self.skip_ws()
+    if self.starts_with("<?") {
+      self.pos += 2
+      self.skip_until("?>")
+    } else if self.starts_with("<!--") {
+      self.pos += 4
+      self.skip_until("-->")
+    } else if self.starts_with("<!DOCTYPE") {
+      self.skip_doctype()
+    } else {
+      break
+    }
+  }
+}
+
+///|
+fn XmlParser::parse_element(
+  self : XmlParser,
+  parent_default_ns : String,
+  parent_prefix_ns : Map[String, String],
+) -> XmlElement raise {
+  if self.eof() || self.peek() != '<'.to_int() {
+    fail("Expected '<' at offset " + self.pos.to_string())
+  }
+  self.pos += 1
+  let raw_tag = self.read_name()
+  let raw_attrs : Array[(String, String)] = []
+  let mut default_ns = parent_default_ns
+  let prefix_ns : Map[String, String] = Map([])
+  for entry in parent_prefix_ns {
+    prefix_ns[entry.0] = entry.1
+  }
+  let mut self_closing = false
+  while true {
+    self.skip_ws()
+    if self.eof() {
+      fail("Unexpected EOF in start tag <" + raw_tag + ">")
+    }
+    if self.starts_with("/>") {
+      self.pos += 2
+      self_closing = true
+      break
+    }
+    if self.peek() == '>'.to_int() {
+      self.pos += 1
+      break
+    }
+    let attr_name = self.read_name()
+    self.skip_ws()
+    if self.eof() || self.peek() != '='.to_int() {
+      fail("Expected '=' after attribute " + attr_name)
+    }
+    self.pos += 1
+    self.skip_ws()
+    let attr_value = self.read_attr_value()
+    if attr_name == "xmlns" {
+      default_ns = attr_value
+    } else if attr_name.strip_prefix("xmlns:") is Some(prefix) {
+      prefix_ns[prefix.to_owned()] = attr_value
+    } else {
+      raw_attrs.push((attr_name, attr_value))
+    }
+  }
+  let resolved_tag = resolve_tag_name(raw_tag, default_ns, prefix_ns)
+  let resolved_attrs : Array[(String, String)] = []
+  for pair in raw_attrs {
+    let (name, value) = pair
+    resolved_attrs.push((resolve_attr_name(name, prefix_ns), value))
+  }
+  let elem : XmlElement = {
+    tag: resolved_tag,
+    attrib: resolved_attrs,
+    text: "",
+    tail: "",
+    children: [],
+  }
+  if self_closing {
+    return elem
+  }
+  let text_buf = StringBuilder()
+  let mut has_child = false
+  let mut tail_buf = StringBuilder()
+  while !self.eof() {
+    if self.starts_with("</") {
+      if has_child {
+        let last = elem.children[elem.children.length() - 1]
+        last.tail = last.tail + tail_buf.to_string()
+      } else {
+        elem.text = text_buf.to_string()
+      }
+      self.pos += 2
+      let close_name = self.read_name()
+      self.skip_ws()
+      if self.eof() || self.peek() != '>'.to_int() {
+        fail("Expected '>' in closing tag </" + close_name + ">")
+      }
+      self.pos += 1
+      if close_name != raw_tag {
+        fail(
+          "Mismatched closing tag </" + close_name + "> for <" + raw_tag + ">",
+        )
+      }
+      return elem
+    }
+    if self.starts_with("<!--") {
+      self.pos += 4
+      self.skip_until("-->")
+      continue
+    }
+    if self.starts_with("<?") {
+      self.pos += 2
+      self.skip_until("?>")
+      continue
+    }
+    if self.starts_with("<![CDATA[") {
+      self.pos += 9
+      let start = self.pos
+      let mut found = -1
+      while self.pos + 3 <= self.len {
+        if self.starts_with("]]>") {
+          found = self.pos
+          self.pos += 3
+          break
+        }
+        self.pos += 1
+      }
+      if found < 0 {
+        fail("Unterminated CDATA section")
+      }
+      let cdata = self.src[start:found].to_owned()
+      if has_child {
+        tail_buf.write_string(cdata)
+      } else {
+        text_buf.write_string(cdata)
+      }
+      continue
+    }
+    if self.peek() == '<'.to_int() {
+      if has_child {
+        let last = elem.children[elem.children.length() - 1]
+        last.tail = last.tail + tail_buf.to_string()
+        tail_buf = StringBuilder()
+      } else {
+        elem.text = text_buf.to_string()
+        has_child = true
+      }
+      let child = self.parse_element(default_ns, prefix_ns)
+      elem.children.push(child)
+      continue
+    }
+    let start = self.pos
+    while !self.eof() && self.peek() != '<'.to_int() {
+      self.pos += 1
+    }
+    let chunk = unescape_xml(self.src[start:self.pos].to_owned())
+    if has_child {
+      tail_buf.write_string(chunk)
+    } else {
+      text_buf.write_string(chunk)
+    }
+  }
+  fail("Unexpected EOF before closing tag </" + raw_tag + ">")
+}
+
+///|
+fn parse_xml(svg : String) -> XmlElement raise {
+  let parser = XmlParser::new(svg)
+  parser.skip_prolog_misc()
+  let root = parser.parse_element("", Map([]))
+  parser.skip_prolog_misc()
+  if !parser.eof() {
+    fail("Trailing content after root XML element")
+  }
+  root
+}
+
+///|
+fn local_name(name : String) -> String {
+  let svg_prefix = "{" + svg_ns + "}"
+  if name.strip_prefix(svg_prefix) is Some(rest) {
+    return rest.to_owned()
+  }
+  let xlink_prefix = "{" + xlink_ns + "}"
+  if name.strip_prefix(xlink_prefix) is Some(rest) {
+    return "xlink:" + rest.to_owned()
+  }
+  name
+}
+
+///|
+fn is_digit(c : Int32) -> Bool {
+  c >= '0'.to_int() && c <= '9'.to_int()
+}
+
+///|
+fn is_lower_hex(c : Int32) -> Bool {
+  is_digit(c) || (c >= 'a'.to_int() && c <= 'f'.to_int())
+}
+
+///|
+fn is_base64_char(c : Int32) -> Bool {
+  (c >= 'A'.to_int() && c <= 'Z'.to_int()) ||
+  (c >= 'a'.to_int() && c <= 'z'.to_int()) ||
+  is_digit(c) ||
+  c == '+'.to_int() ||
+  c == '/'.to_int() ||
+  c == '='.to_int()
+}
+
+///|
+fn is_ident_dash_char(c : Int32) -> Bool {
+  (c >= 'A'.to_int() && c <= 'Z'.to_int()) ||
+  (c >= 'a'.to_int() && c <= 'z'.to_int()) ||
+  is_digit(c) ||
+  c == '_'.to_int() ||
+  c == '-'.to_int()
+}
+
+///|
+fn is_space_char(c : Int32) -> Bool {
+  (c >= 0x09 && c <= 0x0D) ||
+  (c >= 0x1C && c <= 0x20) ||
+  c == 0x85 ||
+  c == 0xA0 ||
+  c == 0x1680 ||
+  (c >= 0x2000 && c <= 0x200A) ||
+  c == 0x2028 ||
+  c == 0x2029 ||
+  c == 0x202F ||
+  c == 0x205F ||
+  c == 0x3000
+}
+
+///|
+fn strip_python_ws(s : String) -> String {
+  let len = s.length()
+  let mut start = 0
+  while start < len && is_space_char(s.code_unit_at(start).to_int()) {
+    start += 1
+  }
+  let mut end = len
+  while end > start && is_space_char(s.code_unit_at(end - 1).to_int()) {
+    end -= 1
+  }
+  s[start:end].to_owned()
+}
+
+///|
+fn is_python_blank(s : String) -> Bool {
+  let len = s.length()
+  for i in 0..<len {
+    if !is_space_char(s.code_unit_at(i).to_int()) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn substr_matches_at(s : String, pos : Int32, target : String) -> Bool {
+  let tlen = target.length()
+  if pos + tlen > s.length() {
+    return false
+  }
+  for i in 0..<tlen {
+    if s.code_unit_at(pos + i) != target.code_unit_at(i) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn normalize_scope(value : String) -> String {
+  if !value.contains("d2-") {
+    return value
+  }
+  let buf = StringBuilder()
+  let len = value.length()
+  let mut i = 0
+  while i < len {
+    if substr_matches_at(value, i, "d2-") &&
+      i + 3 < len &&
+      is_digit(value.code_unit_at(i + 3).to_int()) {
+      let mut j = i + 3
+      while j < len && is_digit(value.code_unit_at(j).to_int()) {
+        j += 1
+      }
+      if substr_matches_at(value, j, "-f") && j + 26 <= len {
+        let mut all_hex = true
+        for k in (j + 2)..<(j + 26) {
+          if !is_lower_hex(value.code_unit_at(k).to_int()) {
+            all_hex = false
+            break
+          }
+        }
+        if all_hex {
+          j += 26
+        }
+      }
+      buf.write_string("d2-SCOPE")
+      i = j
+    } else {
+      let ch = value.get_char(i).unwrap()
+      buf.write_char(ch)
+      i += ch.utf16_len()
+    }
+  }
+  buf.to_string()
+}
+
+///|
+fn normalize_font_data(value : String) -> String {
+  let prefix = "data:application/font-"
+  if !value.contains(prefix) {
+    return value
+  }
+  let buf = StringBuilder()
+  let len = value.length()
+  let mut i = 0
+  while i < len {
+    if substr_matches_at(value, i, prefix) {
+      let after_prefix = i + prefix.length()
+      let suffix_len = if substr_matches_at(
+          value, after_prefix, "woff2;base64,",
+        ) {
+        13
+      } else if substr_matches_at(value, after_prefix, "woff;base64,") {
+        12
+      } else if substr_matches_at(value, after_prefix, "ttf;base64,") {
+        11
+      } else if substr_matches_at(value, after_prefix, "otf;base64,") {
+        11
+      } else {
+        0
+      }
+      if suffix_len > 0 {
+        let b64_start = after_prefix + suffix_len
+        let mut j = b64_start
+        while j < len && is_base64_char(value.code_unit_at(j).to_int()) {
+          j += 1
+        }
+        if j > b64_start {
+          buf.write_string("data:application/font-woff;base64,FONT")
+          i = j
+          continue
+        }
+      }
+    }
+    let ch = value.get_char(i).unwrap()
+    buf.write_char(ch)
+    i += ch.utf16_len()
+  }
+  buf.to_string()
+}
+
+///|
+fn collapse_whitespace(value : String) -> String {
+  let buf = StringBuilder()
+  let len = value.length()
+  let mut i = 0
+  let mut in_ws = false
+  while i < len {
+    let cu = value.code_unit_at(i).to_int()
+    if is_space_char(cu) {
+      if !in_ws {
+        buf.write_char(' ')
+        in_ws = true
+      }
+      i += 1
+    } else {
+      in_ws = false
+      let ch = value.get_char(i).unwrap()
+      buf.write_char(ch)
+      i += ch.utf16_len()
+    }
+  }
+  buf.to_string()
+}
+
+///|
+fn split_ws_tokens(value : String) -> Array[String] {
+  let tokens : Array[String] = []
+  let len = value.length()
+  let mut i = 0
+  while i < len {
+    while i < len && is_space_char(value.code_unit_at(i).to_int()) {
+      i += 1
+    }
+    let start = i
+    while i < len && !is_space_char(value.code_unit_at(i).to_int()) {
+      i += 1
+    }
+    if i > start {
+      tokens.push(value[start:i].to_owned())
+    }
+  }
+  tokens
+}
+
+///|
+fn normalize_style_attribute(value : String) -> String {
+  let declarations : Array[String] = []
+  for part in value.split(";") {
+    let trimmed = strip_python_ws(part.to_owned())
+    if !trimmed.is_empty() {
+      declarations.push(collapse_whitespace(trimmed))
+    }
+  }
+  declarations.join(";")
+}
+
+///|
+fn strip_unused_sketch_rules(
+  css : String,
+  used_classes : @hashset.HashSet[String],
+) -> String {
+  let marker = ".sketch-overlay-"
+  if !css.contains(marker) {
+    return css
+  }
+  let buf = StringBuilder()
+  let len = css.length()
+  let mut i = 0
+  while i < len {
+    if substr_matches_at(css, i, marker) {
+      let id_start = i + marker.length()
+      let mut j = id_start
+      while j < len && is_ident_dash_char(css.code_unit_at(j).to_int()) {
+        j += 1
+      }
+      if j > id_start && j < len && css.code_unit_at(j).to_int() == '{'.to_int() {
+        let mut k = j + 1
+        let mut valid_block = false
+        while k < len {
+          let c = css.code_unit_at(k).to_int()
+          if c == '{'.to_int() {
+            break
+          }
+          if c == '}'.to_int() {
+            valid_block = true
+            break
+          }
+          k += 1
+        }
+        if valid_block {
+          let class_name = "sketch-overlay-" + css[id_start:j].to_owned()
+          if used_classes.contains(class_name) {
+            buf.write_string(css[i:k + 1].to_owned())
+          }
+          i = k + 1
+          continue
+        }
+      }
+    }
+    let ch = css.get_char(i).unwrap()
+    buf.write_char(ch)
+    i += ch.utf16_len()
+  }
+  buf.to_string()
+}
+
+///|
+fn normalize_css(
+  css : String,
+  used_classes : @hashset.HashSet[String],
+) -> String {
+  let s1 = css.replace_all(old="\r\n", new="\n").replace_all(old="\r", new="\n")
+  let s2 = normalize_scope(s1)
+  let s3 = normalize_font_data(s2)
+  let s4 = strip_unused_sketch_rules(s3, used_classes)
+  strip_python_ws(collapse_whitespace(s4))
+}
+
+///|
+fn collect_used_classes(
+  elem : XmlElement,
+  out : @hashset.HashSet[String],
+) -> Unit {
+  for pair in elem.attrib {
+    if pair.0 == "class" {
+      for token in split_ws_tokens(pair.1) {
+        out.insert(token)
+      }
+    }
+  }
+  for child in elem.children {
+    collect_used_classes(child, out)
+  }
+}
+
+///|
+fn hex_digit_lower(n : Int32) -> Char {
+  if n < 10 {
+    ('0'.to_int() + n).unsafe_to_char()
+  } else {
+    ('a'.to_int() + (n - 10)).unsafe_to_char()
+  }
+}
+
+///|
+fn json_quote(s : String) -> String {
+  let buf = StringBuilder()
+  buf.write_char('"')
+  let len = s.length()
+  let mut i = 0
+  while i < len {
+    let ch = s.get_char(i).unwrap()
+    i += ch.utf16_len()
+    match ch {
+      '"' => buf.write_string("\\\"")
+      '\\' => buf.write_string("\\\\")
+      '\b' => buf.write_string("\\b")
+      '\u{000C}' => buf.write_string("\\f")
+      '\n' => buf.write_string("\\n")
+      '\r' => buf.write_string("\\r")
+      '\t' => buf.write_string("\\t")
+      _ => {
+        let code = ch.to_int()
+        if code < 0x20 {
+          buf.write_string("\\u00")
+          buf.write_char(hex_digit_lower((code >> 4) & 0xF))
+          buf.write_char(hex_digit_lower(code & 0xF))
+        } else {
+          buf.write_char(ch)
+        }
+      }
+    }
+  }
+  buf.write_char('"')
+  buf.to_string()
+}
+
+///|
+fn json_attributes(attrs : Array[(String, String)]) -> String {
+  let buf = StringBuilder()
+  buf.write_char('[')
+  for i in 0..<attrs.length() {
+    if i > 0 {
+      buf.write_string(", ")
+    }
+    let (k, v) = attrs[i]
+    buf.write_char('[')
+    buf.write_string(json_quote(k))
+    buf.write_string(", ")
+    buf.write_string(json_quote(v))
+    buf.write_char(']')
+  }
+  buf.write_char(']')
+  buf.to_string()
+}
+
+///|
+fn repeat_indent(depth : Int32) -> String {
+  let buf = StringBuilder()
+  for _ in 0..<depth {
+    buf.write_string("  ")
+  }
+  buf.to_string()
+}
+
+///|
+fn canonicalize_svg_text(svg : String) -> String raise {
+  let root = parse_xml(svg)
+  let used_classes : @hashset.HashSet[String] = @hashset.HashSet([])
+  collect_used_classes(root, used_classes)
+  let lines : Array[String] = []
+  fn visit(elem : XmlElement, depth : Int32) -> Unit {
+    let tag = local_name(elem.tag)
+    let mut href : String? = None
+    let mut xlink_href : String? = None
+    let xlink_href_key = "{" + xlink_ns + "}href"
+    for pair in elem.attrib {
+      if pair.0 == "href" {
+        href = Some(pair.1)
+      } else if pair.0 == xlink_href_key {
+        xlink_href = Some(pair.1)
+      }
+    }
+    let drop_xlink_href = match (href, xlink_href) {
+      (Some(h), Some(xh)) => h == xh
+      _ => false
+    }
+    let attributes : Array[(String, String)] = []
+    for pair in elem.attrib {
+      let name = local_name(pair.0)
+      if name == "data-d2-version" {
+        continue
+      }
+      if drop_xlink_href && name == "xlink:href" {
+        continue
+      }
+      let mut value = normalize_scope(pair.1)
+      value = normalize_font_data(value)
+      if name == "class" {
+        let tokens = split_ws_tokens(value)
+        tokens.sort_by(fn(a, b) { a.lexical_compare(b) })
+        value = tokens.join(" ")
+      } else if name == "style" {
+        value = normalize_style_attribute(value)
+      }
+      attributes.push((name, value))
+    }
+    attributes.sort_by(fn(a, b) {
+      let c = a.0.lexical_compare(b.0)
+      if c != 0 {
+        c
+      } else {
+        a.1.lexical_compare(b.1)
+      }
+    })
+    let prefix = repeat_indent(depth)
+    lines.push(prefix + "<" + tag + " " + json_attributes(attributes) + ">")
+    let text = if tag == "style" {
+      normalize_css(elem.text, used_classes)
+    } else if is_python_blank(elem.text) {
+      ""
+    } else {
+      elem.text
+    }
+    if !text.is_empty() {
+      lines.push(prefix + "  #text " + json_quote(text))
+    }
+    for child in elem.children {
+      visit(child, depth + 1)
+      if !is_python_blank(child.tail) {
+        lines.push(prefix + "  #tail " + json_quote(child.tail))
+      }
+    }
+    lines.push(prefix + "</" + tag + ">")
+  }
+  visit(root, 0)
+  lines.join("\n") + "\n"
+}
+
+///|
+fn split_lines(text : String) -> Array[String] {
+  let normalized = text.replace_all(old="\r\n", new="\n")
+  let trimmed = match normalized.strip_suffix("\n") {
+    Some(s) => s.to_owned()
+    None => normalized
+  }
+  if trimmed.is_empty() {
+    return []
+  }
+  let result : Array[String] = []
+  for part in trimmed.split("\n") {
+    result.push(part.to_owned())
+  }
+  result
+}
+
+///|
+fn unified_diff(expected : String, actual : String) -> String {
+  let old_lines = split_lines(expected)
+  let new_lines = split_lines(actual)
+  let d = @diff.Diff::Diff(old=old_lines, new=new_lines)
+  let hunks = d.group(context=3)
+  let buf = StringBuilder()
+  buf.write_string("--- d2.canonical.svg\n")
+  buf.write_string("+++ diago.canonical.svg\n")
+  for hunk in hunks {
+    buf.write_string(hunk.render(show=line => line))
+  }
+  buf.to_string()
+}
+
+///|
+fn classify_diff(diff : String) -> String {
+  let changed_buf = StringBuilder()
+  for raw_line in diff.split("\n") {
+    let line = raw_line.to_owned()
+    if line.has_prefix("+") || line.has_prefix("-") {
+      changed_buf.write_string(line)
+      changed_buf.write_char('\n')
+    }
+  }
+  let changed = changed_buf.to_string()
+  let geometry_tokens = [
+    "\"d\"", "\"points\"", "\"viewBox\"", "\"x\"", "\"x1\"", "\"x2\"", "\"y\"", "\"y1\"",
+    "\"y2\"", "\"width\"", "\"height\"", "\"transform\"",
+  ]
+  for token in geometry_tokens {
+    if changed.contains(token) {
+      return "geometry"
+    }
+  }
+  let style_tokens = [
+    "\"class\"", "\"style\"", "\"fill\"", "\"stroke\"", "\"opacity\"", "<style ",
+    "sketch-overlay-",
+  ]
+  for token in style_tokens {
+    if changed.contains(token) {
+      return "style"
+    }
+  }
+  if changed.contains("#text") {
+    return "text"
+  }
+  "structure"
+}
+
+///|
+fn compare_svg_text(
+  expected_svg : String,
+  actual_svg : String,
+) -> SvgComparison raise {
+  let expected = canonicalize_svg_text(expected_svg)
+  let actual = canonicalize_svg_text(actual_svg)
+  if expected == actual {
+    return { equal: true, category: "match", expected, actual, diff: "", }
+  }
+  let diff = unified_diff(expected, actual)
+  { equal: false, category: classify_diff(diff), expected, actual, diff, }
+}
+
+///|
+fn run_self_tests() -> Unit raise {
+  // Test 1: ignores only renderer instability
+  let d2_1 =
+    #|<svg xmlns="http://www.w3.org/2000/svg"
+    #|  data-d2-version="v0.7.1" viewBox="0 0 10 10">
+    #|  <svg class="d2-123 d2-svg">
+    #|    <style>.d2-123 .text{font-family:x}@font-face{
+    #|      src:url("data:application/font-woff;base64,AAAA")}
+    #|      .sketch-overlay-B1{fill:red}</style>
+    #|    <rect width="10" height="10" class="fill-B1 shape"/>
+    #|  </svg>
+    #|</svg>
+  let diago_1 =
+    #|<svg viewBox="0 0 10 10"
+    #|  xmlns="http://www.w3.org/2000/svg" data-d2-version="0.3.2">
+    #|  <svg class="d2-svg d2-999-f0123456789abcdef01234567">
+    #|    <style>.d2-999-f0123456789abcdef01234567 .text{font-family:x}@font-face{
+    #|      src:url("data:application/font-woff;base64,BBBB")}</style>
+    #|    <rect class="shape fill-B1" height="10" width="10"/>
+    #|  </svg>
+    #|</svg>
+  let cmp1 = compare_svg_text(d2_1, diago_1)
+  if !cmp1.equal {
+    fail("test_ignores_only_renderer_instability failed:\n" + cmp1.diff)
+  }
+  // Test 2: preserves geometry
+  let d2_2 = "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M 0 0\"/></svg>"
+  let diago_2 = "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M 0 1\"/></svg>"
+  let cmp2 = compare_svg_text(d2_2, diago_2)
+  if cmp2.equal || cmp2.category != "geometry" {
+    fail("test_preserves_geometry failed: category=" + cmp2.category)
+  }
+  // Test 3: preserves active sketch css
+  let d2_3 =
+    #|<svg xmlns="http://www.w3.org/2000/svg">
+    #|  <style>.sketch-overlay-B1{fill:red}</style>
+    #|  <path class="sketch-overlay-B1"/>
+    #|</svg>
+  let diago_3 =
+    #|<svg xmlns="http://www.w3.org/2000/svg">
+    #|  <style>.sketch-overlay-B1{fill:blue}</style>
+    #|  <path class="sketch-overlay-B1"/>
+    #|</svg>
+  let cmp3 = compare_svg_text(d2_3, diago_3)
+  if cmp3.equal || cmp3.category != "style" {
+    fail("test_preserves_active_sketch_css failed: category=" + cmp3.category)
+  }
+  // Test 4: Unicode whitespace (NBSP) blank text/tail stripped like Python str.strip()
+  let nbsp_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>\u{00A0}<tspan>hi</tspan>\u{00A0}</text></svg>"
+  let canonical_nbsp = canonicalize_svg_text(nbsp_svg)
+  if canonical_nbsp.contains("#tail") ||
+    canonical_nbsp.contains("\\u00a0") ||
+    canonical_nbsp.contains("\u{00A0}") {
+    fail("test_nbsp_whitespace failed:\n" + canonical_nbsp)
+  }
+  // Test 5: XML 1.0 attribute value normalization (literal CR/LF/TAB -> space, char refs preserved)
+  let attr_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" a=\"x\ny\tz&#10;w&#9;v\"/>"
+  let canonical_attr = canonicalize_svg_text(attr_svg)
+  if !canonical_attr.contains("[\"a\", \"x y z\\nw\\tv\"]") {
+    fail("test_xml_attr_normalization failed:\n" + canonical_attr)
+  }
+  // Test 6: CLI --flag=value parsing
+  let parsed = parse_args([
+    "check_d2_svg_parity", "--engine=dagre", "--engine", "elk", "--corpus=examples",
+    "--path=play", "--result-dir=/tmp/out", "--d2-bin=/usr/local/bin/d2", "--diago-bin=/tmp/diago",
+    "--release", "--keep-successes",
+  ])
+  if parsed.engines != ["dagre", "elk"] ||
+    parsed.corpus != "examples" ||
+    parsed.paths != ["play"] ||
+    parsed.result_dir != Some("/tmp/out") ||
+    parsed.d2_bin != "/usr/local/bin/d2" ||
+    parsed.diago_bin != Some("/tmp/diago") ||
+    !parsed.release ||
+    !parsed.keep_successes {
+    fail("test_parse_args_equals failed")
+  }
+}
+
+///|
+test "ignores only renderer instability" {
+  run_self_tests()
+}
+
+///|
+async fn eprintln(msg : String) -> Unit {
+  @stdio.stderr.text.write(msg + "\n")
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = match @env.current_dir() {
+    Some(d) => d
+    None => "."
+  }
+  for _ in 0..<20 {
+    let manifest = dir + "/moon.mod"
+    if @fs.exists(manifest) {
+      let content = @fs.read_text(manifest) catch { _ => "" }
+      if content.contains("name = \"moonbit-community/diago\"") {
+        return dir
+      }
+    }
+    let parent = @path.Path(dir).dirname().to_string()
+    if parent == dir || parent.is_empty() {
+      break
+    }
+    dir = parent
+  }
+  let args = @env.args()
+  if !args.is_empty() {
+    let mut p = @path.Path(args[0]).dirname().to_string()
+    for _ in 0..<20 {
+      let manifest = p + "/moon.mod"
+      if @fs.exists(manifest) {
+        let content = @fs.read_text(manifest) catch { _ => "" }
+        if content.contains("name = \"moonbit-community/diago\"") {
+          return p
+        }
+      }
+      let parent = @path.Path(p).dirname().to_string()
+      if parent == p || parent.is_empty() {
+        break
+      }
+      p = parent
+    }
+  }
+  fail("Could not locate moonbit-community/diago repository root")
+}
+
+///|
+async fn find_in_path(name : String) -> String? {
+  if name.contains("/") || name.contains("\\") {
+    if @fs.exists(name) && @fs.can_execute(name) {
+      return Some(name)
+    }
+    return None
+  }
+  match @env.get_env_var("PATH") {
+    Some(path_env) => {
+      let delim = @path.delimiter.to_string()
+      for segment in path_env.split(delim) {
+        let dir = segment.to_owned()
+        if dir.is_empty() {
+          continue
+        }
+        let candidate = dir + "/" + name
+        if @fs.exists(candidate) && @fs.can_execute(candidate) {
+          return Some(candidate)
+        }
+      }
+      None
+    }
+    None => None
+  }
+}
+
+///|
+fn usage() -> String {
+  let buf = StringBuilder()
+  buf.write_string(
+    "Usage: moon run --target native scripts/check_d2_svg_parity.mbtx -- [OPTIONS]\n\n",
+  )
+  buf.write_string(
+    "Compare normalized D2 and Diago SVG output without discarding visual or structural differences.\n\n",
+  )
+  buf.write_string("Options:\n")
+  buf.write_string(
+    "  --engine <dagre|elk>          Layout engine to check (repeatable; default: both)\n",
+  )
+  buf.write_string(
+    "  --corpus <all|examples|official>  Fixture corpus (default: all)\n",
+  )
+  buf.write_string(
+    "  --path <substring>            Filter fixtures by path substring (repeatable)\n",
+  )
+  buf.write_string(
+    "  --result-dir <dir>            Output directory (default: _build/d2-svg-parity)\n",
+  )
+  buf.write_string("  --d2-bin <bin>                D2 binary (default: d2)\n")
+  buf.write_string(
+    "  --diago-bin <path>            Existing native Diago binary\n",
+  )
+  buf.write_string(
+    "  --release                     Build release Diago binary\n",
+  )
+  buf.write_string(
+    "  --keep-successes              Keep raw SVG files for passing comparisons\n",
+  )
+  buf.write_string(
+    "  --self-test                   Run canonicalization self-tests and exit\n",
+  )
+  buf.write_string("  -h, --help                    Show this help message")
+  buf.to_string()
+}
+
+///|
+fn split_flag_eq(arg : String) -> (String, String?) {
+  match arg.find("=") {
+    Some(eq) => (arg[:eq].to_owned(), Some(arg[eq + 1:].to_owned()))
+    None => (arg, None)
+  }
+}
+
+///|
+fn parse_args(args : Array[String]) -> CliOptions raise {
+  let engines : Array[String] = []
+  let mut corpus = "all"
+  let paths : Array[String] = []
+  let mut result_dir : String? = None
+  let mut d2_bin = "d2"
+  let mut diago_bin : String? = None
+  let mut release = false
+  let mut keep_successes = false
+  let mut self_test = false
+  let mut show_help = false
+  let mut i = 1
+  while i < args.length() {
+    let raw_arg = args[i]
+    let (flag, inline_val) = split_flag_eq(raw_arg)
+    match flag {
+      "-h" | "--help" if inline_val is None => {
+        show_help = true
+        i += 1
+      }
+      "--self-test" if inline_val is None => {
+        self_test = true
+        i += 1
+      }
+      "--release" if inline_val is None => {
+        release = true
+        i += 1
+      }
+      "--keep-successes" if inline_val is None => {
+        keep_successes = true
+        i += 1
+      }
+      "--engine"
+      | "--corpus"
+      | "--path"
+      | "--result-dir"
+      | "--d2-bin"
+      | "--diago-bin" => {
+        let value = match inline_val {
+          Some(v) => {
+            i += 1
+            v
+          }
+          None => {
+            if i + 1 >= args.length() {
+              fail(flag + " requires a value")
+            }
+            let v = args[i + 1]
+            i += 2
+            v
+          }
+        }
+        match flag {
+          "--engine" => {
+            if value != "dagre" && value != "elk" {
+              fail("Invalid --engine value: " + value)
+            }
+            engines.push(value)
+          }
+          "--corpus" => {
+            if value != "all" && value != "examples" && value != "official" {
+              fail("Invalid --corpus value: " + value)
+            }
+            corpus = value
+          }
+          "--path" => paths.push(value)
+          "--result-dir" => result_dir = Some(value)
+          "--d2-bin" => d2_bin = value
+          "--diago-bin" => diago_bin = Some(value)
+          _ => ()
+        }
+      }
+      _ => fail("Unknown argument: " + raw_arg)
+    }
+  }
+  {
+    engines,
+    corpus,
+    paths,
+    result_dir,
+    d2_bin,
+    diago_bin,
+    release,
+    keep_successes,
+    self_test,
+    show_help,
+  }
+}
+
+///|
+async fn collect_files_with_suffix(
+  base_dir : String,
+  rel_dir : String,
+  suffix : String,
+  out : Array[String],
+) -> Unit {
+  let full_dir = if rel_dir.is_empty() {
+    base_dir
+  } else {
+    base_dir + "/" + rel_dir
+  }
+  if !@fs.exists(full_dir) {
+    return
+  }
+  for entry in @fs.readdir(full_dir, sort=true) {
+    let rel_path = if rel_dir.is_empty() {
+      entry
+    } else {
+      rel_dir + "/" + entry
+    }
+    let full_path = base_dir + "/" + rel_path
+    match @fs.kind(full_path) {
+      Directory => collect_files_with_suffix(base_dir, rel_path, suffix, out)
+      Regular => if entry.has_suffix(suffix) { out.push(rel_path) }
+      _ => ()
+    }
+  }
+}
+
+///|
+fn parse_sha256_line(line : String) -> (String, String)? {
+  let trimmed = line.trim().to_owned()
+  if trimmed.is_empty() {
+    return None
+  }
+  let mut split_at = -1
+  let len = trimmed.length()
+  for i in 0..<len {
+    let cu = trimmed.code_unit_at(i).to_int()
+    if cu == ' '.to_int() || cu == '\t'.to_int() {
+      split_at = i
+      break
+    }
+  }
+  if split_at <= 0 {
+    return None
+  }
+  let expected_hash = trimmed[:split_at].to_owned()
+  let mut path_start = split_at
+  while path_start < len {
+    let cu = trimmed.code_unit_at(path_start).to_int()
+    if cu != ' '.to_int() && cu != '\t'.to_int() {
+      break
+    }
+    path_start += 1
+  }
+  let mut rel_path = trimmed[path_start:].to_owned()
+  if rel_path.strip_prefix("*") is Some(rest) {
+    rel_path = rest.to_owned()
+  }
+  Some((expected_hash, rel_path))
+}
+
+///|
+async fn verify_official_fixtures(repo_root : String) -> Array[Fixture] {
+  let official_meta = repo_root + "/testdata/d2-official"
+  let official_root = official_meta + "/d2-docs"
+  let inventory = split_lines(@fs.read_text(official_meta + "/FILES.txt"))
+  if inventory.length() != expected_official_count {
+    fail(
+      "Expected " +
+      expected_official_count.to_string() +
+      " official fixtures, found " +
+      inventory.length().to_string() +
+      " in FILES.txt",
+    )
+  }
+  let actual : Array[String] = []
+  collect_files_with_suffix(official_root, "docs", ".d2", actual)
+  collect_files_with_suffix(official_root, "static", ".d2", actual)
+  actual.sort_by(fn(a, b) { a.lexical_compare(b) })
+  if inventory != actual {
+    fail("Official fixture tree differs from FILES.txt")
+  }
+  for line in split_lines(@fs.read_text(official_meta + "/SHA256SUMS")) {
+    guard parse_sha256_line(line) is Some((expected, rel_path)) else {
+      continue
+    }
+    let content = @fs.read_binary(official_root + "/" + rel_path)
+    let digest = @hex.encode(@sha256.sum256(content))
+    if digest != expected {
+      fail("Checksum mismatch for official fixture " + rel_path)
+    }
+  }
+  let fixtures : Array[Fixture] = []
+  for p in inventory {
+    fixtures.push({
+      corpus: "official",
+      display_path: p,
+      source_path: official_root + "/" + p,
+    })
+  }
+  fixtures
+}
+
+///|
+async fn collect_fixtures(
+  repo_root : String,
+  corpus : String,
+  filters : Array[String],
+) -> Array[Fixture] {
+  let fixtures : Array[Fixture] = []
+  if corpus == "all" || corpus == "examples" {
+    let examples_dir = repo_root + "/examples"
+    let example_entries = @fs.readdir(examples_dir)
+    example_entries.sort_by(fn(a, b) { a.lexical_compare(b) })
+    for entry in example_entries {
+      if entry.has_suffix(".d2") {
+        fixtures.push({
+          corpus: "examples",
+          display_path: "examples/" + entry,
+          source_path: examples_dir + "/" + entry,
+        })
+      }
+    }
+  }
+  if corpus == "all" || corpus == "official" {
+    for f in verify_official_fixtures(repo_root) {
+      fixtures.push(f)
+    }
+  }
+  let filtered : Array[Fixture] = if filters.is_empty() {
+    fixtures
+  } else {
+    let kept : Array[Fixture] = []
+    for f in fixtures {
+      let mut matched = false
+      for val in filters {
+        if f.display_path.contains(val) {
+          matched = true
+          break
+        }
+      }
+      if matched {
+        kept.push(f)
+      }
+    }
+    kept
+  }
+  if filtered.is_empty() {
+    fail("No fixtures matched the requested corpus and paths")
+  }
+  filtered
+}
+
+///|
+async fn load_official_skips(
+  repo_root : String,
+) -> Map[String, (String, String)] {
+  let skips : Map[String, (String, String)] = Map([])
+  let content = @fs.read_text(repo_root + "/testdata/d2-official/skipped.tsv")
+  for line in split_lines(content) {
+    if line.is_empty() {
+      continue
+    }
+    let parts : Array[String] = []
+    for p in line.split("\t") {
+      parts.push(p.to_owned())
+    }
+    if parts.length() >= 3 {
+      skips[parts[0]] = (parts[1], parts[2])
+    }
+  }
+  skips
+}
+
+///|
+async fn run_logged(
+  cmd : String,
+  args : Array[String],
+  cwd : String,
+  log_path : String,
+) -> Bool {
+  @fs.mkdir(
+    @path.Path(log_path).dirname().to_string(),
+    recursive=true,
+    allow_existing=true,
+  )
+  let proc = @process.run(
+    cmd,
+    args,
+    cwd~,
+    stdin=Empty,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  @fs.write_text(
+    log_path,
+    proc.stdout_text() + proc.stderr_text(),
+    create_mode=CreateOrTruncate,
+  )
+  proc.exit_code == 0
+}
+
+///|
+async fn build_diago(repo_root : String, release : Bool) -> String {
+  let cmd_args : Array[String] = ["build", "--target", "native"]
+  if release {
+    cmd_args.push("--release")
+  }
+  cmd_args.push("cmd/diago")
+  @process.run(
+    "moon",
+    cmd_args,
+    cwd=repo_root,
+    stdin=Inherit,
+    stdout=Inherit,
+    stderr=Inherit,
+    accepted_exit_code=code => code == 0,
+  )
+  |> ignore
+  let mode = if release { "release" } else { "debug" }
+  let binary = repo_root +
+    "/_build/native/" +
+    mode +
+    "/build/cmd/diago/diago.exe"
+  if !@fs.exists(binary) {
+    fail("Diago binary was not produced at " + binary)
+  }
+  binary
+}
+
+///|
+fn strip_ext(path : String) -> String {
+  match path.rev_find(".") {
+    Some(dot) => {
+      let slash = path.rev_find("/").unwrap_or(-1)
+      if dot > slash {
+        path[:dot].to_owned()
+      } else {
+        path
+      }
+    }
+    None => path
+  }
+}
+
+///|
+fn output_base(
+  result_dir : String,
+  fixture : Fixture,
+  engine : String,
+) -> String {
+  let stem = strip_ext(fixture.display_path)
+  let rel = if fixture.corpus == "examples" {
+    @path.Path(stem).basename().to_owned()
+  } else {
+    stem
+  }
+  result_dir + "/" + fixture.corpus + "/" + engine + "/" + rel
+}
+
+///|
+fn board_target(relative_svg : String) -> String? {
+  let stem = strip_ext(relative_svg)
+  let parts : Array[String] = []
+  for part in stem.split("/") {
+    let s = part.to_owned()
+    if !s.is_empty() {
+      parts.push(s)
+    }
+  }
+  if !parts.is_empty() && parts[parts.length() - 1] == "index" {
+    parts.pop() |> ignore
+  }
+  if parts.is_empty() {
+    None
+  } else {
+    Some(parts.join("."))
+  }
+}
+
+///|
+fn board_key(relative_svg : String) -> String {
+  let stem = strip_ext(relative_svg)
+  let parts : Array[String] = []
+  for part in stem.split("/") {
+    let s = part.to_owned()
+    if !s.is_empty() {
+      parts.push(s)
+    }
+  }
+  parts.join(".")
+}
+
+///|
+fn pad_right(s : String, width : Int32) -> String {
+  if s.length() >= width {
+    return s
+  }
+  let buf = StringBuilder()
+  buf.write_string(s)
+  for _ in s.length()..<width {
+    buf.write_char(' ')
+  }
+  buf.to_string()
+}
+
+///|
+async fn write_failure_artifacts(
+  base : String,
+  expected : String,
+  actual : String,
+  diff : String,
+) -> Unit {
+  @fs.mkdir(
+    @path.Path(base).dirname().to_string(),
+    recursive=true,
+    allow_existing=true,
+  )
+  @fs.write_text(
+    base + ".d2.canonical.txt",
+    expected,
+    create_mode=CreateOrTruncate,
+  )
+  @fs.write_text(
+    base + ".diago.canonical.txt",
+    actual,
+    create_mode=CreateOrTruncate,
+  )
+  @fs.write_text(base + ".diff", diff, create_mode=CreateOrTruncate)
+}
+
+///|
+async fn compare_svg_files(
+  expected_path : String,
+  actual_path : String,
+) -> SvgComparison {
+  compare_svg_text(@fs.read_text(expected_path), @fs.read_text(actual_path))
+}
+
+///|
+async fn is_regular_file(path : String) -> Bool {
+  if !@fs.exists(path) {
+    return false
+  }
+  match @fs.kind(path) {
+    Regular => true
+    _ => false
+  }
+}
+
+///|
+async fn is_directory(path : String) -> Bool {
+  if !@fs.exists(path) {
+    return false
+  }
+  match @fs.kind(path) {
+    Directory => true
+    _ => false
+  }
+}
+
+///|
+async fn run_main() -> Int32 {
+  let opts = parse_args(@env.args())
+  if opts.show_help {
+    println(usage())
+    return 0
+  }
+  if opts.self_test {
+    run_self_tests()
+    println("SVG parity self-tests passed.")
+    return 0
+  }
+  let repo_root = find_repo_root()
+  let engines = if opts.engines.is_empty() {
+    ["dagre", "elk"]
+  } else {
+    opts.engines
+  }
+  let fixtures = collect_fixtures(repo_root, opts.corpus, opts.paths)
+  let d2_binary = match find_in_path(opts.d2_bin) {
+    Some(bin) => bin
+    None => fail("D2 binary not found: " + opts.d2_bin)
+  }
+  let diago_binary = match opts.diago_bin {
+    Some(bin) =>
+      if @path.Path(bin).is_absolute() {
+        bin
+      } else {
+        @path.Path(bin).resolve().to_string()
+      }
+    None => build_diago(repo_root, opts.release)
+  }
+  if !is_regular_file(diago_binary) {
+    fail("Diago binary not found: " + diago_binary)
+  }
+  let result_dir = match opts.result_dir {
+    Some(dir) =>
+      if @path.Path(dir).is_absolute() {
+        dir
+      } else {
+        @path.Path(dir).resolve().to_string()
+      }
+    None => repo_root + "/_build/d2-svg-parity"
+  }
+  @fs.remove(result_dir, recursive=true, allow_missing=true)
+  @fs.mkdir(result_dir, recursive=true, allow_existing=true)
+  let results_path = result_dir + "/results.tsv"
+  let official_skips = load_official_skips(repo_root)
+  let results_buf = StringBuilder()
+  results_buf.write_string("corpus\tengine\toutcome\tcategory\tpath\n")
+  let pass_counts : Map[String, Int32] = Map([])
+  let skip_counts : Map[String, Int32] = Map([])
+  let fail_counts : Map[String, Int32] = Map([])
+  for engine in engines {
+    pass_counts[engine] = 0
+    skip_counts[engine] = 0
+    fail_counts[engine] = 0
+  }
+  let total = fixtures.length() * engines.length()
+  let mut completed = 0
+  let mut failures = 0
+  for engine in engines {
+    for fixture in fixtures {
+      completed += 1
+      let skip = if fixture.corpus == "official" {
+        official_skips.get(fixture.display_path)
+      } else {
+        None
+      }
+      if skip is Some((category, _)) {
+        results_buf.write_string(
+          fixture.corpus +
+          "\t" +
+          engine +
+          "\tskip\t" +
+          category +
+          "\t" +
+          fixture.display_path +
+          "\n",
+        )
+        skip_counts[engine] = skip_counts.get(engine).unwrap_or(0) + 1
+        continue
+      }
+      let base = output_base(result_dir, fixture, engine)
+      let d2_svg = base + ".d2.svg"
+      let diago_svg = base + ".diago.svg"
+      let d2_log = base + ".d2.log"
+      let diago_log = base + ".diago.log"
+      @fs.mkdir(
+        @path.Path(d2_svg).dirname().to_string(),
+        recursive=true,
+        allow_existing=true,
+      )
+      let d2_ok = run_logged(
+        d2_binary,
+        [
+          "--layout",
+          engine,
+          "--bundle=false",
+          "--omit-version",
+          fixture.source_path,
+          d2_svg,
+        ],
+        repo_root,
+        d2_log,
+      )
+      let d2_board_dir = strip_ext(d2_svg)
+      let boards : Array[(String, String)] = []
+      if is_regular_file(d2_svg) {
+        boards.push(("index.svg", d2_svg))
+      } else if is_directory(d2_board_dir) {
+        let board_files : Array[String] = []
+        collect_files_with_suffix(d2_board_dir, "", ".svg", board_files)
+        board_files.sort_by(fn(a, b) { a.lexical_compare(b) })
+        for rel in board_files {
+          boards.push((rel, d2_board_dir + "/" + rel))
+        }
+      }
+      let mut category = "match"
+      let mut outcome = "pass"
+      if !d2_ok {
+        category = "d2-render"
+        outcome = "fail"
+      } else if boards.is_empty() {
+        let diago_ok = run_logged(
+          diago_binary,
+          [
+            "render",
+            "--layout",
+            engine,
+            "--no-bundle",
+            "--omit-version",
+            fixture.source_path,
+            diago_svg,
+          ],
+          repo_root,
+          diago_log,
+        )
+        let empty_or_missing = if @fs.exists(diago_svg) {
+          @fs.file_size(diago_svg) == 0L
+        } else {
+          true
+        }
+        if diago_ok && empty_or_missing {
+          category = "template"
+          outcome = "pass"
+        } else {
+          category = "template-output"
+          outcome = "fail"
+        }
+      } else {
+        for pair in boards {
+          let (relative_svg, expected_svg) = pair
+          let target = board_target(relative_svg)
+          let board_base = if boards.length() == 1 {
+            base
+          } else {
+            base + "." + board_key(relative_svg)
+          }
+          let actual_svg = if boards.length() == 1 {
+            diago_svg
+          } else {
+            board_base + ".diago.svg"
+          }
+          let actual_log = if boards.length() == 1 {
+            diago_log
+          } else {
+            board_base + ".diago.log"
+          }
+          let cmd_args : Array[String] = [
+            "render", "--layout", engine, "--no-bundle", "--omit-version",
+          ]
+          if target is Some(t) {
+            cmd_args.push("--target")
+            cmd_args.push(t)
+          }
+          cmd_args.push(fixture.source_path)
+          cmd_args.push(actual_svg)
+          if !run_logged(diago_binary, cmd_args, repo_root, actual_log) {
+            category = "diago-render"
+            outcome = "fail"
+            break
+          }
+          let comparison : SvgComparison? = Some(
+            compare_svg_files(expected_svg, actual_svg),
+          ) catch {
+            err => {
+              @fs.write_text(
+                board_base + ".compare.log",
+                err.to_string() + "\n",
+                create_mode=CreateOrTruncate,
+              )
+              None
+            }
+          }
+          match comparison {
+            None => {
+              category = "canonicalization"
+              outcome = "fail"
+              break
+            }
+            Some(cmp) =>
+              if !cmp.equal {
+                category = cmp.category
+                outcome = "fail"
+                write_failure_artifacts(
+                  board_base,
+                  cmp.expected,
+                  cmp.actual,
+                  cmp.diff,
+                )
+                break
+              }
+          }
+          if !opts.keep_successes && boards.length() > 1 {
+            @fs.remove(actual_svg, allow_missing=true)
+            @fs.remove(actual_log, allow_missing=true)
+          }
+        }
+      }
+      results_buf.write_string(
+        fixture.corpus +
+        "\t" +
+        engine +
+        "\t" +
+        outcome +
+        "\t" +
+        category +
+        "\t" +
+        fixture.display_path +
+        "\n",
+      )
+      if outcome == "pass" {
+        pass_counts[engine] = pass_counts.get(engine).unwrap_or(0) + 1
+      } else {
+        fail_counts[engine] = fail_counts.get(engine).unwrap_or(0) + 1
+      }
+      if outcome == "fail" {
+        failures += 1
+        println(
+          "FAIL [" +
+          engine +
+          "/" +
+          category +
+          "] " +
+          fixture.corpus +
+          ":" +
+          fixture.display_path,
+        )
+      } else if !opts.keep_successes {
+        @fs.remove(d2_svg, allow_missing=true)
+        if is_directory(d2_board_dir) {
+          @fs.remove(d2_board_dir, recursive=true, allow_missing=true)
+        }
+        @fs.remove(diago_svg, allow_missing=true)
+        @fs.remove(d2_log, allow_missing=true)
+        @fs.remove(diago_log, allow_missing=true)
+      }
+      if completed % 25 == 0 || completed == total {
+        println("Progress: " + completed.to_string() + "/" + total.to_string())
+      }
+    }
+  }
+  @fs.write_text(
+    results_path,
+    results_buf.to_string(),
+    create_mode=CreateOrTruncate,
+  )
+  println("")
+  println("Normalized D2 SVG parity")
+  println("Results: " + results_path)
+  for engine in engines {
+    println(
+      pad_right(engine, 6) +
+      " pass=" +
+      pass_counts.get(engine).unwrap_or(0).to_string() +
+      " skip=" +
+      skip_counts.get(engine).unwrap_or(0).to_string() +
+      " fail=" +
+      fail_counts.get(engine).unwrap_or(0).to_string(),
+    )
+  }
+  if failures > 0 {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+fn main {
+  let code = run_main() catch {
+    err => {
+      eprintln("error: " + err.to_string())
+      2
+    }
+  }
+  if code != 0 {
+    @env.exit(code)
+  }
+}

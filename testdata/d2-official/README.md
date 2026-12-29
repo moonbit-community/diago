@@ -20,7 +20,7 @@ upstream contents so accidental fixture edits are detected.
 Run the compatibility suite from the repository root:
 
 ```sh
-scripts/run_d2_official_compat.sh
+moon run --target native scripts/run_d2_official_compat.mbtx
 ```
 
 The runner builds the native CLI once, renders every fixture through Dagre,
