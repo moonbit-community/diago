@@ -1,0 +1,98 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = match @env.current_dir() {
+    Some(d) => d
+    None => "."
+  }
+  for _ in 0..<20 {
+    let manifest = dir + "/moon.mod"
+    if @fs.exists(manifest) {
+      let content = @fs.read_text(manifest) catch { _ => "" }
+      if content.contains("name = \"moonbit-community/diago\"") {
+        return dir
+      }
+    }
+    let parent = @path.Path(dir).dirname().to_string()
+    if parent == dir || parent.is_empty() {
+      break
+    }
+    dir = parent
+  }
+  let args = @env.args()
+  if !args.is_empty() {
+    let mut p = @path.Path(args[0]).dirname().to_string()
+    for _ in 0..<20 {
+      let manifest = p + "/moon.mod"
+      if @fs.exists(manifest) {
+        let content = @fs.read_text(manifest) catch { _ => "" }
+        if content.contains("name = \"moonbit-community/diago\"") {
+          return p
+        }
+      }
+      let parent = @path.Path(p).dirname().to_string()
+      if parent == p || parent.is_empty() {
+        break
+      }
+      p = parent
+    }
+  }
+  fail("Could not locate moonbit-community/diago repository root")
+}
+
+///|
+async fn run_checked(cmd : String, args : Array[String], cwd : String) -> Unit {
+  let result = @process.run(
+    cmd,
+    args,
+    cwd~,
+    stdin=Inherit,
+    stdout=Inherit,
+    stderr=Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if result.exit_code != 0 {
+    @env.exit(result.exit_code)
+  }
+}
+
+///|
+async fn copy_file(src : String, dst : String) -> Unit {
+  let data = @fs.read_binary(src)
+  @fs.write_binary(dst, data, create_mode=CreateOrTruncate)
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() > 1 && (args[1] == "--help" || args[1] == "-h") {
+    println("Usage: moon run --target native markdown/scripts/build.mbtx")
+    println("Build the diago Markdown npm package and bundle diago.wasm.")
+    return
+  }
+  let repo_root = find_repo_root()
+  let markdown_root = repo_root + "/markdown"
+  let dist = markdown_root + "/dist"
+  run_checked(
+    "moon",
+    ["build", "cmd/wasm", "--target", "wasm", "--release"],
+    repo_root,
+  )
+  @fs.remove(dist, recursive=true, allow_missing=true)
+  run_checked(markdown_root + "/node_modules/.bin/tsc", [], markdown_root)
+  @fs.mkdir(dist + "/internal", recursive=true, allow_existing=true)
+  copy_file(repo_root + "/web/diago-wasm.js", dist + "/internal/abi.js")
+  copy_file(
+    repo_root + "/_build/wasm/release/build/cmd/wasm/wasm.wasm",
+    dist + "/diago.wasm",
+  )
+}

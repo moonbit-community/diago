@@ -1,0 +1,178 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+struct FontAsset {
+  name : String
+  data : Bytes
+}
+
+///|
+async fn eprintln(msg : String) -> Unit {
+  @stdio.stderr.text.write(msg + "\n")
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = match @env.current_dir() {
+    Some(d) => d
+    None => "."
+  }
+  for _ in 0..<20 {
+    let manifest = dir + "/moon.mod"
+    if @fs.exists(manifest) {
+      let content = @fs.read_text(manifest) catch { _ => "" }
+      if content.contains("name = \"moonbit-community/diago\"") {
+        return dir
+      }
+    }
+    let parent = @path.Path(dir).dirname().to_string()
+    if parent == dir || parent.is_empty() {
+      break
+    }
+    dir = parent
+  }
+  let args = @env.args()
+  if !args.is_empty() {
+    let mut p = @path.Path(args[0]).dirname().to_string()
+    for _ in 0..<20 {
+      let manifest = p + "/moon.mod"
+      if @fs.exists(manifest) {
+        let content = @fs.read_text(manifest) catch { _ => "" }
+        if content.contains("name = \"moonbit-community/diago\"") {
+          return p
+        }
+      }
+      let parent = @path.Path(p).dirname().to_string()
+      if parent == p || parent.is_empty() {
+        break
+      }
+      p = parent
+    }
+  }
+  fail("Could not locate moonbit-community/diago repository root")
+}
+
+///|
+fn hex_nibble(cu : UInt16) -> Int32 raise {
+  let c = cu.to_int()
+  if c >= '0'.to_int() && c <= '9'.to_int() {
+    c - '0'.to_int()
+  } else if c >= 'a'.to_int() && c <= 'f'.to_int() {
+    c - 'a'.to_int() + 10
+  } else if c >= 'A'.to_int() && c <= 'F'.to_int() {
+    c - 'A'.to_int() + 10
+  } else {
+    fail("Invalid hex digit in embedded font data")
+  }
+}
+
+///|
+fn map_font_name(raw_name : String) -> String {
+  match raw_name.strip_prefix("source_sans_pro_") {
+    Some(rest) => "sans-" + rest.to_owned()
+    None =>
+      match raw_name.strip_prefix("source_code_pro_") {
+        Some(rest) => "mono-" + rest.to_owned()
+        None => raw_name
+      }
+  }
+}
+
+///|
+fn parse_bundled_fonts(source : String) -> Array[FontAsset] raise {
+  let fonts : Array[FontAsset] = []
+  let mut current_name : String? = None
+  let mut current_bytes : Array[Byte] = []
+  for raw_line in source.split("\n") {
+    let line = raw_line.to_owned()
+    match current_name {
+      None => {
+        guard line.strip_prefix("let ") is Some(after_let) else { continue }
+        let after_let_str = after_let.to_owned()
+        guard after_let_str.find("_ttf_bytes") is Some(idx) else { continue }
+        if !after_let_str.contains("= concat_font_chunks([") {
+          continue
+        }
+        let raw_name = after_let_str[:idx].to_owned()
+        current_name = Some(map_font_name(raw_name))
+        current_bytes = []
+      }
+      Some(font_name) => {
+        if line == "])" || line.has_prefix("])") {
+          let data = Bytes::from_array(current_bytes)
+          if data.length() < 4 ||
+            data[0] != b'\x00' ||
+            data[1] != b'\x01' ||
+            data[2] != b'\x00' ||
+            data[3] != b'\x00' {
+            fail("Invalid SFNT header for font " + font_name)
+          }
+          fonts.push({ name: font_name, data, })
+          current_name = None
+          current_bytes = []
+          continue
+        }
+        // Parse b"\xHH\xHH..." chunk line in linear time
+        guard line.find("b\"") is Some(start_marker) else { continue }
+        let len = line.length()
+        let mut i = start_marker + 2
+        while i < len {
+          let cu = line.code_unit_at(i)
+          if cu == '"'.to_int().to_uint16() {
+            break
+          }
+          if cu == '\\'.to_int().to_uint16() &&
+            i + 3 < len &&
+            line.code_unit_at(i + 1) == 'x'.to_int().to_uint16() {
+            let hi = hex_nibble(line.code_unit_at(i + 2))
+            let lo = hex_nibble(line.code_unit_at(i + 3))
+            current_bytes.push(((hi << 4) | lo).to_byte())
+            i += 4
+          } else {
+            fail("Unexpected escape sequence in embedded font chunk")
+          }
+        }
+      }
+    }
+  }
+  if fonts.length() != 7 {
+    fail("Expected 7 bundled fonts, found " + fonts.length().to_string())
+  }
+  fonts
+}
+
+///|
+fn usage() -> String {
+  "Usage: moon run --target wasm scripts/export_font_assets.mbtx -- OUTPUT_DIRECTORY"
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() < 2 {
+    eprintln(usage())
+    @env.exit(1)
+  }
+  if args[1] == "--help" || args[1] == "-h" {
+    println(usage())
+    return
+  }
+  let root_dir = find_repo_root()
+  let out_dir = args[1]
+  let source = @fs.read_text(root_dir + "/fonts/builtin/embedded_ttf_fonts.mbt")
+  let fonts = parse_bundled_fonts(source)
+  @fs.mkdir(out_dir, recursive=true, allow_existing=true)
+  for font in fonts {
+    let dest = out_dir + "/" + font.name + ".ttf"
+    @fs.write_binary(dest, font.data, create_mode=CreateOrTruncate)
+    println(font.name + ".ttf: " + font.data.length().to_string() + " bytes")
+  }
+}

@@ -562,7 +562,7 @@ fn legacy_cli_error(raw_args : Array[String]) -> String? {
   }
   if command == "dump-input" {
     return Some(
-      "Error: 'dump-input' is no longer a public CLI command. Use scripts/dump_layout_input.sh for internal diagnostics.",
+      "Error: 'dump-input' is no longer a public CLI command. Use moon run --target native scripts/dump_layout_input.mbtx for internal diagnostics.",
     )
   }
   for arg in raw_args[1:] {

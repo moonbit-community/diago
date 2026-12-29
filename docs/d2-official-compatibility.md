@@ -7,7 +7,7 @@ fixtures vendored from
 Run:
 
 ```sh
-scripts/run_d2_official_compat.sh
+moon run --target native scripts/run_d2_official_compat.mbtx
 ```
 
 ## Results
@@ -35,8 +35,8 @@ Matching D2 output is not a requirement. D2 0.7.1 comparisons remain available
 as an optional diagnostic tool:
 
 ```sh
-python3 scripts/test_svg_parity.py
-python3 scripts/check_d2_svg_parity.py --corpus all
+moon test --target native scripts/check_d2_svg_parity.mbtx
+moon run --target native scripts/check_d2_svg_parity.mbtx -- --corpus all
 ```
 
 The comparison tool covers all 41 repository examples plus the 183 supported pinned

@@ -32,7 +32,7 @@ compile API and measures the original Source Sans Pro and Source Code Pro faces
 that Diago subsets by default. Run these commands from the repository root:
 
 ```sh
-node scripts/export_font_assets.mjs _build/browser_fonts
+moon run --target wasm scripts/export_font_assets.mbtx -- _build/browser_fonts
 moon build examples/browser_canvas --target js --release
 python3 -m http.server 8000
 ```

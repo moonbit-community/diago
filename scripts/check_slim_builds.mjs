@@ -6,7 +6,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import esbuild from "../web/node_modules/esbuild/lib/main.js";
-import { readBundledFonts } from "./export_font_assets.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = await readFile(resolve(repository, "moon.mod"), "utf8");
@@ -89,7 +88,25 @@ try {
     await writeFile(resolve(workspace, name, "main.mbt"), `///|\n#export_name("render")\n${probe.source}\n`);
   }
 
-  const fonts = await readBundledFonts();
+  const fontDir = resolve(workspace, "bundled-fonts");
+  run([
+    "run",
+    "--target",
+    "wasm",
+    resolve(repository, "scripts/export_font_assets.mbtx"),
+    "--",
+    fontDir,
+  ]);
+  const fontFiles = (await readdir(fontDir))
+    .filter((entry) => entry.endsWith(".ttf"))
+    .sort();
+  assert.equal(fontFiles.length, 7);
+  const fonts = await Promise.all(
+    fontFiles.map(async (file) => ({
+      name: file.slice(0, -4),
+      data: await readFile(resolve(fontDir, file)),
+    })),
+  );
   // Use a 128-byte SFNT table-directory prefix: unique per bundled font and
   // short enough not to cross zero-run Wasm data-segment splits.
   const fingerprints = fonts.map(({ data }) => data.subarray(0, 128));

@@ -1,0 +1,219 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = match @env.current_dir() {
+    Some(d) => d
+    None => "."
+  }
+  for _ in 0..<20 {
+    let manifest = dir + "/moon.mod"
+    if @fs.exists(manifest) {
+      let content = @fs.read_text(manifest) catch { _ => "" }
+      if content.contains("name = \"moonbit-community/diago\"") {
+        return dir
+      }
+    }
+    let parent = @path.Path(dir).dirname().to_string()
+    if parent == dir || parent.is_empty() {
+      break
+    }
+    dir = parent
+  }
+  let args = @env.args()
+  if !args.is_empty() {
+    let mut p = @path.Path(args[0]).dirname().to_string()
+    for _ in 0..<20 {
+      let manifest = p + "/moon.mod"
+      if @fs.exists(manifest) {
+        let content = @fs.read_text(manifest) catch { _ => "" }
+        if content.contains("name = \"moonbit-community/diago\"") {
+          return p
+        }
+      }
+      let parent = @path.Path(p).dirname().to_string()
+      if parent == p || parent.is_empty() {
+        break
+      }
+      p = parent
+    }
+  }
+  fail("Could not locate moonbit-community/diago repository root")
+}
+
+///|
+async fn run_capture(
+  cmd : String,
+  args : Array[String],
+  cwd : String,
+) -> String {
+  let result = @process.run(
+    cmd,
+    args,
+    cwd~,
+    stdin=Empty,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  let out = result.stdout_text()
+  let err = result.stderr_text()
+  if result.exit_code != 0 {
+    fail(cmd + " failed:\n" + out + "\n" + err)
+  }
+  out
+}
+
+///|
+fn extract_moon_version(manifest : String) -> String raise {
+  for raw_line in manifest.split("\n") {
+    let line = raw_line.trim().to_owned()
+    guard line.strip_prefix("version") is Some(after_key) else { continue }
+    let rest = after_key.trim().to_owned()
+    guard rest.strip_prefix("=") is Some(after_eq) else { continue }
+    let val = after_eq.trim().to_owned()
+    guard val.strip_prefix("\"") is Some(after_open) else { continue }
+    let after_open_str = after_open.to_owned()
+    guard after_open_str.find("\"") is Some(close_idx) else { continue }
+    return after_open_str[:close_idx].to_owned()
+  }
+  fail("Could not find version in moon.mod")
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() > 1 && (args[1] == "--help" || args[1] == "-h") {
+    println(
+      "Usage: moon run --target native markdown/scripts/check-package.mbtx",
+    )
+    println("Pack, inspect, and smoke-test the diago npm tarball.")
+    return
+  }
+  let repo_root = find_repo_root()
+  let markdown_root = repo_root + "/markdown"
+  let limit = 18 * 1024 * 1024
+  let packed_json = @json.parse(
+    run_capture("npm", ["pack", "--json", "--ignore-scripts"], markdown_root),
+  )
+  guard packed_json is Array(items) && !items.is_empty() else {
+    fail("Unexpected npm pack --json output")
+  }
+  guard items[0]
+    is {
+      "name": String(pkg_name),
+      "version": String(pkg_version),
+      "filename": String(pkg_filename),
+      "size": Number(pkg_size, ..),
+      "files": Array(files),
+      ..
+    } else {
+    fail("Missing fields in npm pack --json output")
+  }
+  let paths : Array[String] = []
+  let wasm_files : Array[(String, Int32)] = []
+  for entry in files {
+    guard entry
+      is { "path": String(entry_path), "size": Number(entry_size, ..), .. } else {
+      fail("Invalid file entry in npm pack --json output")
+    }
+    paths.push(entry_path)
+    if entry_path.has_suffix(".wasm") {
+      wasm_files.push((entry_path, entry_size.to_int()))
+    }
+  }
+  if wasm_files.length() != 1 {
+    fail(
+      "Expected exactly 1 .wasm file, found " + wasm_files.length().to_string(),
+    )
+  }
+  let (wasm_path, wasm_size) = wasm_files[0]
+  if wasm_path != "dist/diago.wasm" {
+    fail("Expected dist/diago.wasm, found " + wasm_path)
+  }
+  if wasm_size > limit {
+    fail("Wasm exceeds " + limit.to_string() + " bytes")
+  }
+  let required_files = [
+    "LICENSE", "README.md", "dist/index.js", "dist/index.d.ts", "dist/markdown-it.js",
+    "dist/remark.js", "dist/vitepress.js", "package.json",
+  ]
+  for required in required_files {
+    if !paths.contains(required) {
+      fail("package is missing " + required)
+    }
+  }
+  for p in paths {
+    if p.has_prefix("src/") {
+      fail("package must not include src/: " + p)
+    }
+    if p.has_prefix("test/") {
+      fail("package must not include test/: " + p)
+    }
+    if p.has_prefix("_build/") {
+      fail("package must not include _build/: " + p)
+    }
+  }
+  let moon_version = extract_moon_version(
+    @fs.read_text(repo_root + "/moon.mod"),
+  )
+  if pkg_version != moon_version {
+    fail(
+      "package version " +
+      pkg_version +
+      " does not match moon.mod " +
+      moon_version,
+    )
+  }
+  let consumer = @fs.tmpdir(prefix="diago-package-")
+  let tarball = markdown_root + "/" + pkg_filename
+  let mut run_error : Error? = None
+  try {
+    @fs.write_text(
+      consumer + "/package.json",
+      "{\"private\":true,\"type\":\"module\"}",
+      create_mode=CreateOrTruncate,
+    )
+    run_capture("npm", ["install", "--ignore-scripts", tarball], consumer)
+    |> ignore
+    let smoke_js = [
+      "import { getDefaultRenderer } from 'diago'", "const renderer = await getDefaultRenderer()",
+      "const result = renderer.render({ source: 'a -> b', output: 'svg' })", "if (!result.ok || !result.text.includes('<svg')) process.exit(1)",
+      "for (const path of ['diago/markdown-it', 'diago/remark', 'diago/vitepress']) await import(path)",
+      "try { await import('diago/internal/fence') } catch { process.exit(0) }", "process.exit(1)",
+    ].join("\n")
+    @fs.write_text(
+      consumer + "/smoke.mjs",
+      smoke_js,
+      create_mode=CreateOrTruncate,
+    )
+    run_capture("node", ["smoke.mjs"], consumer) |> ignore
+  } catch {
+    err => run_error = Some(err)
+  }
+  @fs.remove(consumer, recursive=true, allow_missing=true)
+  @fs.remove(tarball, allow_missing=true)
+  if run_error is Some(err) {
+    raise err
+  }
+  println(
+    "package " +
+    pkg_name +
+    "@" +
+    pkg_version +
+    ": " +
+    pkg_size.to_int().to_string() +
+    " bytes, Wasm " +
+    wasm_size.to_string() +
+    " bytes",
+  )
+}
